@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Request Access · RSA Reach</title>
+  <meta name="description" content="Request access to RSA Reach, the platform-wide discussion space for Rotaractors." />
+  <link rel="stylesheet" href="css/base.css" />
+</head>
+<body>
+  <div class="page">
+    <div class="brand">
+      <div class="brand__mark" aria-hidden="true">R</div>
+      <div class="brand__name">RSA Reach</div>
+    </div>
+
+    <main class="card" id="card" aria-live="polite">
+      <!-- LOADING -->
+      <section id="view-loading" class="center-col" style="padding: 12px 0;">
+        <div class="spinner spinner-standalone" role="status" aria-label="Loading"></div>
+        <p class="subtitle" style="margin-top: 14px;">Checking your session…</p>
+      </section>
+
+      <!-- FATAL ERROR -->
+      <section id="view-error" hidden>
+        <h1>Something went wrong</h1>
+        <p class="subtitle">We couldn't reach RSA Reach. Check your connection and try again.</p>
+        <div class="banner banner-error" id="error-detail" hidden></div>
+        <button type="button" class="btn btn-primary" id="btn-retry">Try again</button>
+      </section>
+
+      <!-- SIGN IN -->
+      <section id="view-signin" hidden>
+        <h1>Request access</h1>
+        <p class="subtitle">Sign in to request access to your district. A district admin reviews every request.</p>
+
+        <div class="banner banner-error" id="signin-error" hidden></div>
+
+        <div class="stack">
+          <button type="button" class="btn btn-google" id="btn-google">
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.57 2.7-3.88 2.7-6.62z"/>
+              <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.83.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.96v2.33A9 9 0 0 0 9 18z"/>
+              <path fill="#FBBC05" d="M3.95 10.7A5.4 5.4 0 0 1 3.67 9c0-.59.1-1.17.28-1.7V4.97H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.03l2.99-2.33z"/>
+              <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.46 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.97l2.99 2.33C4.66 5.17 6.65 3.58 9 3.58z"/>
+            </svg>
+            Continue with Google
+          </button>
+        </div>
+
+        <div class="divider">or</div>
+
+        <form id="form-email">
+          <div class="field" id="field-email">
+            <label for="input-email">Email address</label>
+            <input type="email" id="input-email" name="email" autocomplete="email" placeholder="you@example.com" required />
+            <div class="field-error">Enter a valid email address.</div>
+          </div>
+          <button type="submit" class="btn btn-primary" id="btn-email-submit">
+            <span class="btn-label">Send magic link</span>
+          </button>
+        </form>
+
+        <p class="foot-note">No open signup — access is by district admin approval only.</p>
+      </section>
+
+      <!-- MAGIC LINK SENT -->
+      <section id="view-magic-sent" hidden>
+        <div class="status-icon pending" aria-hidden="true">✉</div>
+        <h1>Check your email</h1>
+        <p class="subtitle">We sent a sign-in link to <strong id="magic-sent-email"></strong>. Open it on this device to continue.</p>
+        <button type="button" class="btn btn-secondary" id="btn-back-to-signin">Use a different email</button>
+      </section>
+
+      <!-- REQUEST FORM (authenticated, no profile yet) -->
+      <section id="view-request-form" hidden>
+        <h1>Almost there</h1>
+        <p class="subtitle">Tell us your name and district. Your district admin will review this request.</p>
+
+        <div class="banner banner-error" id="request-error" hidden></div>
+
+        <form id="form-request">
+          <div class="field" id="field-name">
+            <label for="input-name">Full name</label>
+            <input type="text" id="input-name" name="displayName" autocomplete="name" placeholder="Jane Doe" required minlength="2" maxlength="80" />
+            <div class="field-error">Enter your full name.</div>
+          </div>
+
+          <div class="field" id="field-district">
+            <label for="input-district">District</label>
+            <select id="input-district" name="districtId" required>
+              <option value="" disabled selected>Select your district…</option>
+            </select>
+            <div class="field-hint" id="district-hint">Loading districts…</div>
+            <div class="field-error">Select your district.</div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" id="btn-request-submit">
+            <span class="btn-label">Submit request</span>
+          </button>
+        </form>
+
+        <p class="foot-note">Signed in as <span id="request-form-email"></span> · <button type="button" class="link" id="btn-signout-1">Sign out</button></p>
+      </section>
+
+      <!-- STATUS: pending / rejected / suspended / active -->
+      <section id="view-status" hidden class="center-col">
+        <div class="status-icon" id="status-icon" aria-hidden="true"></div>
+        <h1 id="status-title"></h1>
+        <p class="subtitle" id="status-body"></p>
+        <div style="width: 100%; margin-top: 4px;">
+          <a href="live-chat.html" class="btn btn-primary" id="status-cta" hidden style="text-decoration: none; display: none;">Go to live chat</a>
+          <button type="button" class="btn btn-secondary" id="btn-signout-2">Sign out</button>
+        </div>
+      </section>
+
+      <!-- EMPTY STATE: no districts configured -->
+      <section id="view-no-districts" hidden class="center-col">
+        <div class="status-icon pending" aria-hidden="true">!</div>
+        <h1>No districts yet</h1>
+        <p class="subtitle">There are no districts configured to request access to yet. Check back soon, or contact RSAMDIO.</p>
+        <button type="button" class="btn btn-secondary" id="btn-signout-3">Sign out</button>
+      </section>
+    </main>
+  </div>
+
+  <script src="js/env.js" onerror="console.warn('public/js/env.js missing — copy env.example.js and fill in your project values.')"></script>
+  <script type="module" src="js/request-access.js"></script>
+</body>
+</html>
