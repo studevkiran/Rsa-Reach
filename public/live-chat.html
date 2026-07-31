@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Live Chat · RSA Reach</title>
+  <meta name="description" content="The current live topic on RSA Reach." />
+  <link rel="stylesheet" href="css/base.css" />
+</head>
+<body>
+  <div class="chat-page">
+    <div class="chat-topbar">
+      <div class="brand">
+        <div class="brand__mark" aria-hidden="true">R</div>
+        <div class="brand__name">RSA Reach</div>
+      </div>
+      <button type="button" class="link" id="btn-signout">Sign out</button>
+    </div>
+
+    <!-- LOADING -->
+    <section id="view-loading" class="chat-center">
+      <div class="spinner spinner-standalone" role="status" aria-label="Loading"></div>
+      <p>Loading the current topic…</p>
+    </section>
+
+    <!-- ERROR -->
+    <section id="view-error" class="chat-center" hidden>
+      <div class="status-icon rejected" aria-hidden="true">!</div>
+      <h1>Something went wrong</h1>
+      <p id="error-detail">We couldn't reach RSA Reach. Check your connection and try again.</p>
+      <button type="button" class="btn btn-primary" id="btn-retry" style="max-width: 220px; margin-top: 14px;">Try again</button>
+    </section>
+
+    <!-- EMPTY: no live topic -->
+    <section id="view-empty" class="chat-center" hidden>
+      <div class="status-icon pending" aria-hidden="true">💬</div>
+      <h1>No live topic right now</h1>
+      <p>When a district admin or RSAMDIO approves the next topic, it'll show up here automatically.</p>
+    </section>
+
+    <!-- CHAT -->
+    <div id="view-chat" hidden style="display: contents;">
+      <header class="chat-header">
+        <h1 id="topic-title"></h1>
+        <div class="chat-countdown" id="chat-countdown"></div>
+      </header>
+
+      <main class="chat-feed" id="chat-feed" aria-live="polite"></main>
+
+      <div class="chat-expired-strip" id="expired-strip" hidden>
+        <span>This topic has ended.</span>
+        <button type="button" id="btn-check-new">Check for a new topic</button>
+      </div>
+
+      <div class="chat-banner-row">
+        <div class="banner banner-error" id="composer-error" hidden></div>
+      </div>
+
+      <form class="chat-composer" id="chat-composer">
+        <div class="composer-row">
+          <input
+            type="text"
+            id="composer-input"
+            placeholder="Message the topic…"
+            maxlength="2000"
+            autocomplete="off"
+            aria-label="Message"
+          />
+          <button type="submit" class="btn btn-primary composer-send" id="composer-send">Send</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="js/env.js" onerror="console.warn('public/js/env.js missing — copy env.example.js and fill in your project values.')"></script>
+  <script type="module" src="js/live-chat.js"></script>
+</body>
+</html>

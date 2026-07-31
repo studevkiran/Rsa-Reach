@@ -401,3 +401,232 @@ button.btn:disabled {
 [hidden] {
   display: none !important;
 }
+
+/* ===================== live-chat screen ===================== */
+
+.chat-page {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+}
+
+.chat-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+  flex-shrink: 0;
+}
+
+.chat-topbar .brand {
+  margin-bottom: 0;
+}
+
+.chat-topbar button.link {
+  background: none;
+  border: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  padding: 6px 4px;
+}
+
+.chat-header {
+  padding: 14px 16px 12px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  flex-shrink: 0;
+}
+
+.chat-header h1 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.chat-countdown {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+.chat-countdown.is-ending {
+  color: var(--color-danger);
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-bg);
+}
+
+.chat-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 32px 24px;
+  gap: 6px;
+}
+
+.chat-center h1 {
+  font-size: 18px;
+  margin: 14px 0 4px;
+}
+
+.chat-center p {
+  color: var(--color-text-muted);
+  font-size: 14px;
+  margin: 0;
+  max-width: 32ch;
+}
+
+.chat-feed {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.chat-feed__empty {
+  margin: auto;
+  color: var(--color-text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.msg {
+  max-width: 78%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.msg--self {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.msg--other {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.msg__meta {
+  font-size: 11px;
+  color: var(--color-text-muted);
+  padding: 0 4px;
+  display: flex;
+  gap: 6px;
+}
+
+.msg__body {
+  padding: 9px 12px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 1.4;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+
+.msg--other .msg__body {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-bottom-left-radius: 4px;
+}
+
+.msg--self .msg__body {
+  background: var(--color-accent);
+  color: var(--color-accent-contrast);
+  border-bottom-right-radius: 4px;
+}
+
+.chat-banner-row {
+  flex-shrink: 0;
+  padding: 0 14px;
+}
+
+.chat-banner-row .banner {
+  margin-bottom: 0;
+  margin-top: 10px;
+}
+
+.chat-composer {
+  flex-shrink: 0;
+  padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-border);
+}
+
+.composer-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.composer-row input {
+  flex: 1;
+  font: inherit;
+  font-size: 16px;
+  padding: 11px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.composer-row input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+
+.composer-row input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+button.btn.composer-send {
+  width: auto;
+  flex-shrink: 0;
+  padding: 11px 18px;
+  border-radius: 20px;
+}
+
+.chat-expired-strip {
+  flex-shrink: 0;
+  padding: 10px 14px;
+  background: var(--color-warning-bg);
+  border-top: 1px solid var(--color-warning-border);
+  color: var(--color-warning);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.chat-expired-strip button {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  background: none;
+  border: 1px solid var(--color-warning);
+  color: var(--color-warning);
+  border-radius: 999px;
+  padding: 5px 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
