@@ -348,6 +348,39 @@ button.btn:disabled {
   gap: 4px;
 }
 
+.status-meta {
+  width: 100%;
+  margin: 4px 0 18px;
+  padding: 12px 14px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  text-align: left;
+}
+
+.status-meta__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.status-meta__row + .status-meta__row {
+  margin-top: 8px;
+}
+
+.status-meta__row dt {
+  color: var(--color-text-muted);
+  font-weight: 500;
+}
+
+.status-meta__row dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
+
 .foot-note {
   margin-top: 18px;
   text-align: center;

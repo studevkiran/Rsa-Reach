@@ -89,7 +89,7 @@ async function loadProfileFlow(session) {
   try {
     const { data: profile, error } = await supabase
       .from("profiles")
-      .select("*")
+      .select("*, districts(name)")
       .eq("id", session.user.id)
       .maybeSingle();
 
@@ -181,8 +181,9 @@ const STATUS_CONTENT = {
     icon: "⏳",
     iconClass: "pending",
     title: "Request pending",
-    body: "Your access request is awaiting review by your district admin. You'll be notified once it's approved.",
+    body: "Your district admin will review your request shortly. You'll be notified as soon as it's approved.",
     showCta: false,
+    showMeta: true,
   },
   active: {
     icon: "✓",
@@ -217,6 +218,22 @@ function showStatus(profile) {
   const cta = document.getElementById("status-cta");
   cta.hidden = !content.showCta;
   cta.style.display = content.showCta ? "block" : "none";
+
+  const meta = document.getElementById("status-meta");
+  if (content.showMeta) {
+    document.getElementById("status-meta-district").textContent =
+      profile.districts?.name || "—";
+    document.getElementById("status-meta-date").textContent = profile.created_at
+      ? new Date(profile.created_at).toLocaleString(undefined, {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })
+      : "—";
+    meta.hidden = false;
+  } else {
+    meta.hidden = true;
+  }
+
   showView("status");
 }
 
