@@ -176,9 +176,17 @@ async function showRequestForm(session) {
   };
 }
 
+const ICONS = {
+  clock: '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+  check: '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+  x: '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>',
+  noEntry:
+    '<svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>',
+};
+
 const STATUS_CONTENT = {
   pending: {
-    icon: "⏳",
+    icon: ICONS.clock,
     iconClass: "pending",
     title: "Request pending",
     body: "Your district admin will review your request shortly. You'll be notified as soon as it's approved.",
@@ -186,21 +194,21 @@ const STATUS_CONTENT = {
     showMeta: true,
   },
   active: {
-    icon: "✓",
+    icon: ICONS.check,
     iconClass: "active",
     title: "You're approved",
     body: "Your account is active. Head to the live chat to join the current conversation.",
     showCta: true,
   },
   rejected: {
-    icon: "✕",
+    icon: ICONS.x,
     iconClass: "rejected",
     title: "Request not approved",
     body: "Your access request wasn't approved. Contact your district admin if you think this is a mistake.",
     showCta: false,
   },
   suspended: {
-    icon: "⏸",
+    icon: ICONS.noEntry,
     iconClass: "suspended",
     title: "Account suspended",
     body: "Your account has been suspended. Contact your district admin or RSAMDIO for details.",
@@ -211,7 +219,7 @@ const STATUS_CONTENT = {
 function showStatus(profile) {
   const content = STATUS_CONTENT[profile.status] || STATUS_CONTENT.pending;
   const icon = document.getElementById("status-icon");
-  icon.textContent = content.icon;
+  icon.innerHTML = content.icon;
   icon.className = `status-icon ${content.iconClass}`;
   document.getElementById("status-title").textContent = content.title;
   document.getElementById("status-body").textContent = content.body;

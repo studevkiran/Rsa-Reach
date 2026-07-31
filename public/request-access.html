@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Request Access · RSA Reach</title>
   <meta name="description" content="Request access to RSA Reach, the platform-wide discussion space for Rotaractors." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/base.css" />
 </head>
 <body>
@@ -22,11 +25,16 @@
       </section>
 
       <!-- FATAL ERROR -->
-      <section id="view-error" hidden>
+      <section id="view-error" class="center-col" hidden>
+        <div class="status-icon warning" aria-hidden="true">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+          </svg>
+        </div>
         <h1>Something went wrong</h1>
         <p class="subtitle">We couldn't reach RSA Reach. Check your connection and try again.</p>
         <div class="banner banner-error" id="error-detail" hidden></div>
-        <button type="button" class="btn btn-primary" id="btn-retry">Try again</button>
+        <button type="button" class="btn btn-primary" id="btn-retry" style="margin-top: 4px;">Try again</button>
       </section>
 
       <!-- SIGN IN -->
@@ -65,8 +73,12 @@
       </section>
 
       <!-- MAGIC LINK SENT -->
-      <section id="view-magic-sent" hidden>
-        <div class="status-icon pending" aria-hidden="true">✉</div>
+      <section id="view-magic-sent" class="center-col" hidden>
+        <div class="status-icon pending" aria-hidden="true">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+          </svg>
+        </div>
         <h1>Check your email</h1>
         <p class="subtitle">We sent a sign-in link to <strong id="magic-sent-email"></strong>. Open it on this device to continue.</p>
         <button type="button" class="btn btn-secondary" id="btn-back-to-signin">Use a different email</button>
@@ -126,7 +138,11 @@
 
       <!-- EMPTY STATE: no districts configured -->
       <section id="view-no-districts" hidden class="center-col">
-        <div class="status-icon pending" aria-hidden="true">!</div>
+        <div class="status-icon warning" aria-hidden="true">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+          </svg>
+        </div>
         <h1>No districts yet</h1>
         <p class="subtitle">There are no districts configured to request access to yet. Check back soon, or contact RSAMDIO.</p>
         <button type="button" class="btn btn-secondary" id="btn-signout-3">Sign out</button>

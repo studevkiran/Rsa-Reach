@@ -218,22 +218,29 @@ function buildMessageEl(msg) {
   const wrap = document.createElement("div");
   wrap.className = `msg ${isSelf ? "msg--self" : "msg--other"}`;
 
-  const meta = document.createElement("div");
-  meta.className = "msg__meta";
-  const author = document.createElement("span");
-  author.textContent = isSelf ? "You" : senderNames.get(msg.sender_id) || "Member";
+  if (!isSelf) {
+    const authorRow = document.createElement("div");
+    authorRow.className = "msg__author-row";
+    const author = document.createElement("span");
+    author.className = "msg__author";
+    author.textContent = senderNames.get(msg.sender_id) || "Member";
+    authorRow.appendChild(author);
+    wrap.appendChild(authorRow);
+  }
+
+  const body = document.createElement("div");
+  body.className = "msg__body";
+  const text = document.createElement("span");
+  text.textContent = msg.body;
   const time = document.createElement("span");
+  time.className = "msg__time";
   time.textContent = new Date(msg.created_at).toLocaleTimeString(undefined, {
     hour: "numeric",
     minute: "2-digit",
   });
-  meta.append(author, time);
+  body.append(text, time);
 
-  const body = document.createElement("div");
-  body.className = "msg__body";
-  body.textContent = msg.body;
-
-  wrap.append(meta, body);
+  wrap.appendChild(body);
   return wrap;
 }
 
@@ -312,8 +319,7 @@ function onTopicExpiredLocally() {
     messagesChannel = null;
   }
   expiredStrip.hidden = false;
-  composerInput.disabled = true;
-  composerSend.disabled = true;
+  composerForm.hidden = true;
   showBanner(composerError, null);
   // A pure time-based expiry never produces a DB row change, so the
   // topics realtime channel won't tell us on its own — check right away.

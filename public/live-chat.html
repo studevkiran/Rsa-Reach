@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Live Chat · RSA Reach</title>
   <meta name="description" content="The current live topic on RSA Reach." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/base.css" />
 </head>
 <body>
@@ -25,17 +28,15 @@
 
     <!-- ERROR -->
     <section id="view-error" class="chat-center" hidden>
-      <div class="status-icon rejected" aria-hidden="true">!</div>
-      <h1>Something went wrong</h1>
-      <p id="error-detail">We couldn't reach RSA Reach. Check your connection and try again.</p>
-      <button type="button" class="btn btn-primary" id="btn-retry" style="max-width: 220px; margin-top: 14px;">Try again</button>
+      <p id="error-detail" style="color: var(--color-danger); font-weight: 600;">
+        We couldn't reach RSA Reach. Check your connection and try again.
+      </p>
+      <button type="button" class="btn btn-primary" id="btn-retry">Try again</button>
     </section>
 
     <!-- EMPTY: no live topic -->
     <section id="view-empty" class="chat-center" hidden>
-      <div class="status-icon pending" aria-hidden="true">💬</div>
-      <h1>No live topic right now</h1>
-      <p>When a district admin or RSAMDIO approves the next topic, it'll show up here automatically.</p>
+      <p>No live topic right now.<br />When a district admin or RSAMDIO approves the next one, it'll show up here automatically.</p>
     </section>
 
     <!-- CHAT -->
