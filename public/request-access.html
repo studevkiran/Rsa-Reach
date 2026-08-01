@@ -1,156 +1,266 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Request Access · RSA Reach</title>
-  <meta name="description" content="Request access to RSA Reach, the platform-wide discussion space for Rotaractors." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/base.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Request Access — RSA Reach</title>
+  <link rel="icon" type="image/png" href="img/favicon.png"/>
+  <link rel="stylesheet" href="css/tailwind.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #FDF6FA; }
+  </style>
 </head>
-<body>
-  <div class="page">
-    <div class="brand">
-      <div class="brand__mark" aria-hidden="true">R</div>
-      <div class="brand__name">RSA Reach</div>
+<body class="min-h-screen flex items-center justify-center px-4 py-10 sm:py-12">
+
+  <div class="w-full max-w-md">
+    <div class="text-center mb-6">
+      <img src="img/rsamdio.webp" alt="RSAMDIO" class="h-10 w-auto mx-auto mb-3" />
+      <h1 class="text-2xl font-extrabold text-ink">Request access</h1>
+      <p class="text-sm text-body mt-1">Your district's admin reviews every request before you can sign in.</p>
     </div>
 
-    <main class="card" id="card" aria-live="polite">
-      <!-- LOADING -->
-      <section id="view-loading" class="center-col" style="padding: 12px 0;">
-        <div class="spinner spinner-standalone" role="status" aria-label="Loading"></div>
-        <p class="subtitle" style="margin-top: 14px;">Checking your session…</p>
-      </section>
+    <div id="user-card" class="hidden flex items-center gap-3 bg-white rounded-xl border border-hairline p-3 mb-4">
+      <img id="user-photo" class="w-10 h-10 rounded-full shrink-0" alt="" />
+      <div class="flex-1 min-w-0">
+        <p id="user-name" class="text-sm font-semibold text-ink truncate"></p>
+        <p id="user-email" class="text-xs text-muted truncate"></p>
+      </div>
+      <button id="signout-btn" class="text-xs text-muted hover:text-primary shrink-0">Not you?</button>
+    </div>
 
-      <!-- FATAL ERROR -->
-      <section id="view-error" class="center-col" hidden>
-        <div class="status-icon warning" aria-hidden="true">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
-          </svg>
-        </div>
-        <h1>Something went wrong</h1>
-        <p class="subtitle">We couldn't reach RSA Reach. Check your connection and try again.</p>
-        <div class="banner banner-error" id="error-detail" hidden></div>
-        <button type="button" class="btn btn-primary" id="btn-retry" style="margin-top: 4px;">Try again</button>
-      </section>
+    <form id="request-form" class="bg-white rounded-2xl shadow-xl shadow-primary/10 border border-hairline p-6 sm:p-8 space-y-5">
+      <div id="form-error" class="hidden text-sm text-red-600 bg-red-50 border border-red-100 rounded-xl px-3 py-2"></div>
 
-      <!-- SIGN IN -->
-      <section id="view-signin" hidden>
-        <h1>Request access</h1>
-        <p class="subtitle">Sign in to request access to your district. A district admin reviews every request.</p>
-
-        <div class="banner banner-error" id="signin-error" hidden></div>
-
-        <div class="stack">
-          <button type="button" class="btn btn-google" id="btn-google">
-            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-              <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.57 2.7-3.88 2.7-6.62z"/>
-              <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.83.86-3.06.86-2.35 0-4.34-1.59-5.05-3.72H.96v2.33A9 9 0 0 0 9 18z"/>
-              <path fill="#FBBC05" d="M3.95 10.7A5.4 5.4 0 0 1 3.67 9c0-.59.1-1.17.28-1.7V4.97H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.03l2.99-2.33z"/>
-              <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.46 3.44 1.35l2.58-2.58C13.46.89 11.43 0 9 0A9 9 0 0 0 .96 4.97l2.99 2.33C4.66 5.17 6.65 3.58 9 3.58z"/>
-            </svg>
-            Continue with Google
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5">Prefix <span class="text-muted font-normal normal-case">(optional)</span></label>
+          <button type="button" id="prefix-select-btn"
+            class="w-full px-4 py-2.5 border border-hairline rounded-xl text-sm text-left bg-white hover:border-primary transition truncate">
+            <span id="prefix-selected-label" class="text-muted">Select prefix</span>
           </button>
         </div>
-
-        <div class="divider">or</div>
-
-        <form id="form-email">
-          <div class="field" id="field-email">
-            <label for="input-email">Email address</label>
-            <input type="email" id="input-email" name="email" autocomplete="email" placeholder="you@example.com" required />
-            <div class="field-error">Enter a valid email address.</div>
-          </div>
-          <button type="submit" class="btn btn-primary" id="btn-email-submit">
-            <span class="btn-label">Send magic link</span>
-          </button>
-        </form>
-
-        <p class="foot-note">No open signup — access is by district admin approval only.</p>
-      </section>
-
-      <!-- MAGIC LINK SENT -->
-      <section id="view-magic-sent" class="center-col" hidden>
-        <div class="status-icon pending" aria-hidden="true">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-          </svg>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5" for="fullName">Full name</label>
+          <input id="fullName" type="text" required maxlength="200"
+            class="w-full px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm" />
         </div>
-        <h1>Check your email</h1>
-        <p class="subtitle">We sent a sign-in link to <strong id="magic-sent-email"></strong>. Open it on this device to continue.</p>
-        <button type="button" class="btn btn-secondary" id="btn-back-to-signin">Use a different email</button>
-      </section>
+      </div>
+      <p class="text-xs text-muted -mt-3">Tap Prefix to pick Rtr., Rtn., PDRR, and more — most people just pick "Rtr."</p>
 
-      <!-- REQUEST FORM (authenticated, no profile yet) -->
-      <section id="view-request-form" hidden>
-        <h1>Almost there</h1>
-        <p class="subtitle">Tell us your name and district. Your district admin will review this request.</p>
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5" for="district">District</label>
+        <select id="district" required
+          class="w-full px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm bg-white">
+          <option value="" disabled selected>Loading districts…</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5" for="club">Club</label>
+        <input id="club" type="text" required maxlength="200" placeholder="e.g. Rotaract Club of Mysore"
+          class="w-full px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm" />
+      </div>
+      <button id="submit-btn" type="submit"
+        class="w-full bg-primary hover:bg-primary-dark text-white font-semibold py-3 rounded-xl transition disabled:opacity-50">
+        Submit request
+      </button>
+    </form>
+  </div>
 
-        <div class="banner banner-error" id="request-error" hidden></div>
-
-        <form id="form-request">
-          <div class="field" id="field-name">
-            <label for="input-name">Full name</label>
-            <input type="text" id="input-name" name="displayName" autocomplete="name" placeholder="Jane Doe" required minlength="2" maxlength="80" />
-            <div class="field-error">Enter your full name.</div>
-          </div>
-
-          <div class="field" id="field-district">
-            <label for="input-district">District</label>
-            <select id="input-district" name="districtId" required>
-              <option value="" disabled selected>Select your district…</option>
-            </select>
-            <div class="field-hint" id="district-hint">Loading districts…</div>
-            <div class="field-error">Select your district.</div>
-          </div>
-
-          <button type="submit" class="btn btn-primary" id="btn-request-submit">
-            <span class="btn-label">Submit request</span>
-          </button>
-        </form>
-
-        <p class="foot-note">Signed in as <span id="request-form-email"></span> · <button type="button" class="link" id="btn-signout-1">Sign out</button></p>
-      </section>
-
-      <!-- STATUS: pending / rejected / suspended / active -->
-      <section id="view-status" hidden class="center-col">
-        <div class="status-icon" id="status-icon" aria-hidden="true"></div>
-        <h1 id="status-title"></h1>
-        <p class="subtitle" id="status-body"></p>
-        <dl class="status-meta" id="status-meta" hidden>
-          <div class="status-meta__row">
-            <dt>District</dt>
-            <dd id="status-meta-district"></dd>
-          </div>
-          <div class="status-meta__row">
-            <dt>Submitted</dt>
-            <dd id="status-meta-date"></dd>
-          </div>
-        </dl>
-        <div style="width: 100%; margin-top: 4px;">
-          <a href="live-chat.html" class="btn btn-primary" id="status-cta" hidden style="text-decoration: none; display: none;">Go to live chat</a>
-          <button type="button" class="btn btn-secondary" id="btn-signout-2">Sign out</button>
-        </div>
-      </section>
-
-      <!-- EMPTY STATE: no districts configured -->
-      <section id="view-no-districts" hidden class="center-col">
-        <div class="status-icon warning" aria-hidden="true">
-          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
-          </svg>
-        </div>
-        <h1>No districts yet</h1>
-        <p class="subtitle">There are no districts configured to request access to yet. Check back soon, or contact RSAMDIO.</p>
-        <button type="button" class="btn btn-secondary" id="btn-signout-3">Sign out</button>
-      </section>
-    </main>
+  <!-- Prefix select popup -->
+  <div id="prefix-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 max-h-[80vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-ink">Select your prefix(es)</h3>
+        <button type="button" id="prefix-modal-close" class="text-muted hover:text-ink transition text-lg leading-none">✕</button>
+      </div>
+      <div id="prefix-modal-options" class="space-y-2"></div>
+      <p class="text-xs text-muted mt-3 mb-1">Select any that apply — most people just pick "Rtr."</p>
+      <button type="button" id="prefix-modal-done"
+        class="w-full mt-2 py-2.5 bg-primary text-white font-bold rounded-xl text-sm hover:bg-primary-dark transition">
+        Done
+      </button>
+    </div>
   </div>
 
   <script src="js/env.js" onerror="console.warn('public/js/env.js missing — copy env.example.js and fill in your project values.')"></script>
-  <script type="module" src="js/request-access.js"></script>
+  <script type="module">
+    import { supabase, signOutAndRedirect, routeForRole, googleProfileFromSession } from './js/auth-guard.js';
+
+    let currentSession = null;
+
+    // ---------- Prefix picker ----------
+    const PREFIX_MEANINGS = {
+      'PHF': 'Paul Harris Fellow', 'IPP': 'Immediate Past President', 'PP': 'Past President',
+      'PDRR': 'Past DRR', 'DRR': 'District Rotaract Representative', 'DRRN': 'DRR Nominee',
+      'ZRR': 'Zone Rotaract Representative', 'Rtn.': 'Rotarian', 'Rtr.': 'Rotaractor'
+    };
+    const PREFIX_SECTIONS = [
+      { colorVar: '#FFFFFF', headerColor: '#94A3B8', dark: false, label: 'Rotaractor', items: ['Rtr.'] },
+      { colorVar: '#FBDCEA', dark: false, label: 'Presidency', exclusive: true, items: ['IPP', 'PP'] },
+      { colorVar: '#F4B3D0', dark: false, label: 'Zone', items: ['ZRR'] },
+      { colorVar: '#EC85B2', dark: false, label: 'DRR Track', exclusive: true, items: ['PDRR', 'DRR', 'DRRN'] },
+      { colorVar: '#E15393', dark: true,  label: 'Rotarian', items: ['Rtn.'] },
+      { colorVar: '#DB2A78', dark: true,  label: 'Paul Harris Fellow', items: ['PHF'] },
+    ];
+    const PREFIX_EXCLUSIVE_GROUPS = PREFIX_SECTIONS.filter(s => s.exclusive).map(s => s.items);
+    function exclusiveGroupOf(prefix) { return PREFIX_EXCLUSIVE_GROUPS.find(g => g.includes(prefix)); }
+    const selectedPrefixes = new Set(['Rtr.']);
+
+    function prefixRowHtml(p, section) {
+      const checked = selectedPrefixes.has(p) ? 'checked' : '';
+      const textCls = section.dark ? 'text-white' : 'text-slate-800';
+      const subCls  = section.dark ? 'text-white/75' : 'text-slate-600/80';
+      const divider = section.dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.12)';
+      const tickColor = section.dark ? 'white' : '#D41367';
+      return `
+      <label class="flex items-stretch rounded-md overflow-hidden cursor-pointer transition hover:brightness-95"
+        style="background: ${section.colorVar}; border: 1px solid rgba(0,0,0,0.10); box-shadow: 0 3px 0 rgba(0,0,0,0.18);">
+        <span class="flex items-center justify-center px-3" style="border-right: 1px solid ${divider};">
+          <input type="checkbox" class="prefix-checkbox w-4 h-4 shrink-0 rounded" style="accent-color: ${tickColor};" data-prefix="${p}" ${checked}/>
+        </span>
+        <span class="flex-1 flex items-center gap-1.5 px-3 py-3">
+          <span class="font-bold text-sm ${textCls}">${p}</span> <span class="text-xs ${subCls}">${PREFIX_MEANINGS[p]}</span>
+        </span>
+      </label>`;
+    }
+    function renderPrefixModal() {
+      document.getElementById('prefix-modal-options').innerHTML = PREFIX_SECTIONS.map(section => {
+        const hColor = section.headerColor || section.colorVar;
+        const header = `
+          <p class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide mt-1 mb-1.5" style="color: ${hColor};">
+            <span class="w-1.5 h-1.5 rounded-full inline-block" style="background: ${hColor};"></span>
+            ${section.label}${section.exclusive ? ' — pick one' : ''}
+          </p>`;
+        return header + section.items.map(p => prefixRowHtml(p, section)).join('');
+      }).join('');
+      document.querySelectorAll('.prefix-checkbox').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const p = cb.dataset.prefix;
+          if (cb.checked) {
+            selectedPrefixes.add(p);
+            const group = exclusiveGroupOf(p);
+            if (group) {
+              group.filter(other => other !== p).forEach(other => {
+                selectedPrefixes.delete(other);
+                const otherCb = document.querySelector(`.prefix-checkbox[data-prefix="${other}"]`);
+                if (otherCb) otherCb.checked = false;
+              });
+            }
+          } else {
+            selectedPrefixes.delete(p);
+          }
+        });
+      });
+    }
+    function updatePrefixButtonLabel() {
+      const label = document.getElementById('prefix-selected-label');
+      if (selectedPrefixes.size === 0) {
+        label.textContent = 'Select prefix';
+        label.classList.add('text-muted');
+      } else {
+        label.textContent = Array.from(selectedPrefixes).join(' ');
+        label.classList.remove('text-muted');
+      }
+    }
+    document.getElementById('prefix-select-btn').addEventListener('click', () => {
+      renderPrefixModal();
+      document.getElementById('prefix-modal').classList.remove('hidden');
+    });
+    document.getElementById('prefix-modal-close').addEventListener('click', () => {
+      document.getElementById('prefix-modal').classList.add('hidden');
+      updatePrefixButtonLabel();
+    });
+    document.getElementById('prefix-modal-done').addEventListener('click', () => {
+      document.getElementById('prefix-modal').classList.add('hidden');
+      updatePrefixButtonLabel();
+    });
+    updatePrefixButtonLabel();
+
+    // ---------- Districts dropdown ----------
+    async function loadDistricts() {
+      const select = document.getElementById('district');
+      try {
+        const { data: districts, error } = await supabase
+          .from('districts')
+          .select('id, name')
+          .order('name', { ascending: true });
+        if (error) throw error;
+
+        if (!districts || districts.length === 0) {
+          select.innerHTML = '<option value="" disabled selected>No districts available yet</option>';
+          return;
+        }
+        select.innerHTML = '<option value="" disabled selected>Select your district</option>' +
+          districts.map(d => `<option value="${d.id}">${d.name}</option>`).join('');
+      } catch (err) {
+        select.innerHTML = '<option value="" disabled selected>Could not load districts</option>';
+      }
+    }
+
+    // ---------- Auth ----------
+    supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!session) { window.location.href = 'index.html'; return; }
+      currentSession = session;
+
+      const google = googleProfileFromSession(session);
+      document.getElementById('user-photo').src = google.photoURL;
+      document.getElementById('user-name').textContent = google.displayName || session.user.email;
+      document.getElementById('user-email').textContent = session.user.email;
+      document.getElementById('user-card').classList.remove('hidden');
+      document.getElementById('fullName').value = google.displayName || '';
+
+      // Already have a profile? Route away — a rejected/suspended account
+      // also lands on pending-review.html: this schema has no resubmit-
+      // after-rejection path (a rejected user's own profile row is not
+      // self-editable — see enforce_profile_changes), unlike the original
+      // Firebase design which let this same form double as a resubmit.
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('status, role')
+        .eq('id', session.user.id)
+        .maybeSingle();
+      if (error) {
+        document.getElementById('form-error').textContent = error.message;
+        document.getElementById('form-error').classList.remove('hidden');
+        return;
+      }
+      if (profile) {
+        if (profile.status === 'active') { window.location.href = routeForRole(profile.role); return; }
+        window.location.href = 'pending-review.html';
+        return;
+      }
+
+      loadDistricts();
+    });
+
+    document.getElementById('signout-btn').addEventListener('click', signOutAndRedirect);
+
+    document.getElementById('request-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('submit-btn');
+      const errorBox = document.getElementById('form-error');
+      errorBox.classList.add('hidden');
+      btn.textContent = 'Submitting…'; btn.disabled = true;
+      try {
+        const { error } = await supabase.from('profiles').insert({
+          id: currentSession.user.id,
+          district_id: document.getElementById('district').value,
+          display_name: document.getElementById('fullName').value.trim(),
+          club: document.getElementById('club').value.trim(),
+          prefixes: Array.from(selectedPrefixes),
+          email: currentSession.user.email,
+          role: 'user',
+          status: 'pending',
+        });
+        if (error) throw error;
+        window.location.href = 'pending-review.html';
+      } catch (err) {
+        errorBox.textContent = err.message || 'Something went wrong — please try again.';
+        errorBox.classList.remove('hidden');
+        btn.textContent = 'Submit request'; btn.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>
