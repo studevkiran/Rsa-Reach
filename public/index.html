@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RSA Reach</title>
+  <meta name="description" content="RSA Reach — the approval-gated community platform for RSAMDIO's districts. Request access to join." />
+  <link rel="icon" type="image/png" href="img/favicon.png"/>
+  <link rel="stylesheet" href="css/tailwind.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+
+    /* Hero — one unified pink canvas with a light-ray burst from orbit */
+    .hero-bg {
+      background-color: #f6c8e0;
+      background-image:
+        radial-gradient(circle at 1.5px 1.5px, rgba(212,19,103,0.12) 1px, transparent 0),
+        radial-gradient(ellipse 48% 62% at 70% 45%,
+          rgba(255,255,255,0.80) 0%,
+          rgba(255,255,255,0.35) 35%,
+          rgba(255,255,255,0.00) 70%),
+        conic-gradient(from 145deg at 70% 45%,
+          rgba(255,255,255,0.26) 0deg,   rgba(255,255,255,0.00) 18deg,
+          rgba(255,255,255,0.20) 36deg,  rgba(255,255,255,0.00) 54deg,
+          rgba(255,255,255,0.14) 72deg,  rgba(255,255,255,0.00) 90deg,
+          rgba(255,255,255,0.10) 108deg, rgba(255,255,255,0.00) 126deg,
+          rgba(255,255,255,0.06) 144deg, rgba(255,255,255,0.00) 165deg,
+          rgba(255,255,255,0.03) 200deg, rgba(255,255,255,0.00) 220deg,
+          transparent 221deg
+        ),
+        radial-gradient(ellipse 130% 120% at 70% 45%,
+          #fce4f0 0%, #f5c0d8 45%, #eaa0c0 75%, #e490b8 100%);
+      background-size: 28px 28px, 100% 100%, 100% 100%, 100% 100%;
+    }
+    @media (max-width: 1023px) {
+      .hero-bg {
+        background-image:
+          radial-gradient(circle at 1.5px 1.5px, rgba(212,19,103,0.12) 1px, transparent 0),
+          radial-gradient(ellipse 75% 50% at 50% 38%,
+            rgba(255,255,255,0.78) 0%,
+            rgba(255,255,255,0.30) 42%,
+            rgba(255,255,255,0.00) 68%),
+          conic-gradient(from 88deg at 50% 38%,
+            rgba(255,255,255,0.24) 0deg,   rgba(255,255,255,0.00) 18deg,
+            rgba(255,255,255,0.18) 36deg,  rgba(255,255,255,0.00) 54deg,
+            rgba(255,255,255,0.12) 72deg,  rgba(255,255,255,0.00) 90deg,
+            rgba(255,255,255,0.07) 108deg, rgba(255,255,255,0.00) 140deg,
+            transparent 141deg
+          ),
+          radial-gradient(ellipse 140% 130% at 50% 38%,
+            #fce4f0 0%, #f5c0d8 45%, #eaa0c0 75%, #e490b8 100%);
+        background-size: 28px 28px, 100% 100%, 100% 100%, 100% 100%;
+      }
+    }
+
+    .hero-map-bg {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background-image: url('img/updatedbackground.png');
+      background-repeat: no-repeat;
+      background-size: 52% auto;
+      background-position: 92% 18%;
+      opacity: 0.13;
+      mix-blend-mode: multiply;
+      filter: hue-rotate(332deg) saturate(0.85);
+      -webkit-mask-image: radial-gradient(ellipse 70% 80% at 80% 44%, black 30%, transparent 80%);
+              mask-image: radial-gradient(ellipse 70% 80% at 80% 44%, black 30%, transparent 80%);
+    }
+    @media (max-width: 1023px) {
+      .hero-map-bg {
+        background-size: 170% auto;
+        background-position: 50% 32%;
+        opacity: 0.14;
+        -webkit-mask-image: radial-gradient(ellipse 105% 90% at 50% 36%, black 8%, rgba(0,0,0,0.60) 46%, transparent 76%);
+                mask-image: radial-gradient(ellipse 105% 90% at 50% 36%, black 8%, rgba(0,0,0,0.60) 46%, transparent 76%);
+      }
+    }
+
+    @keyframes orbitSpin    { to { transform: rotate(360deg); } }
+    @keyframes orbitCounter { from { transform: rotate(0deg); } to { transform: rotate(-360deg); } }
+
+    .orbit-wrap {
+      --dur: 22s;
+      --r: 162px; --fw: 66px; --fh: 44px; --sz: 390px;
+      position: relative;
+      width: var(--sz); height: var(--sz);
+      margin: 0 auto;
+    }
+    @media (max-width: 768px) {
+      .orbit-wrap { --r:140px; --fw:62px; --fh:41px; --sz:340px; }
+    }
+    @media (max-width: 540px) {
+      .orbit-wrap {
+        --fw: 14vw; --fh: 9.5vw; --sz: 80vw; --r: 30vw;
+        max-width: 340px;
+      }
+    }
+    .orbit-track {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 1.5px dashed rgba(212,19,103,.2);
+      animation: orbitSpin var(--dur) linear infinite;
+    }
+    .orbit-wrap:hover .orbit-track,
+    .orbit-wrap:hover .flag-counter { animation-play-state: paused; }
+    .orbit-pin {
+      position: absolute; top: 50%; left: 50%; width: 0; height: 0;
+      transform: rotate(var(--angle)) translateX(var(--r));
+    }
+    .flag-counter {
+      width: var(--fw); height: var(--fh);
+      margin: calc(var(--fh) / -2) calc(var(--fw) / -2);
+      border-radius: 6px; overflow: hidden;
+      box-shadow: 0 3px 16px rgba(0,0,0,.22);
+      border: 2px solid rgba(255,255,255,.95);
+      animation: orbitCounter var(--dur) linear infinite;
+      animation-delay: var(--counter-delay, 0s);
+      position: relative; cursor: default;
+    }
+    .flag-counter img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .flag-counter::after {
+      content: attr(data-country);
+      position: absolute; bottom: calc(100% + 7px); left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b; color: #fff;
+      font-size: 10px; font-weight: 700; white-space: nowrap;
+      padding: 3px 8px; border-radius: 5px; pointer-events: none;
+      opacity: 0; transition: opacity .15s;
+    }
+    .flag-counter:hover::after { opacity: 1; }
+    .orbit-center {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%,-50%);
+      width: clamp(110px, 38%, 160px);
+      z-index: 20;
+    }
+    .orbit-center img {
+      width: 100%; height: auto; display: block;
+      filter: drop-shadow(0 2px 8px rgba(212,19,103,.18));
+    }
+    @keyframes glowPulse {
+      0%, 100% { opacity: 0.35; transform: translate(-50%,-50%) scale(1); }
+      50%       { opacity: 0.60; transform: translate(-50%,-50%) scale(1.12); }
+    }
+    .orbit-glow {
+      position: absolute; top: 50%; left: 50%;
+      width: 420px; height: 420px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(212,19,103,0.55) 0%, rgba(212,19,103,0.2) 45%, transparent 70%);
+      filter: blur(32px);
+      pointer-events: none;
+      animation: glowPulse 4s ease-in-out infinite;
+    }
+    @media (max-width: 540px) {
+      .orbit-glow { width: 280px; height: 280px; }
+    }
+  </style>
+</head>
+<body class="bg-white overflow-x-hidden">
+
+<section class="relative min-h-screen flex items-center hero-bg py-12 overflow-hidden">
+  <div class="hero-map-bg" aria-hidden="true"></div>
+
+  <div class="relative max-w-6xl mx-auto px-4 sm:px-6 md:px-8 w-full grid lg:grid-cols-2 gap-8 lg:gap-14 items-center">
+
+    <!-- Text — first on mobile, top of left column on desktop -->
+    <div class="order-1 lg:order-1 lg:col-start-1 lg:row-start-1 max-w-xs sm:max-w-sm lg:max-w-none mx-auto lg:mx-0 text-center lg:text-left">
+      <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/60 border border-primary/25 text-primary text-xs font-bold uppercase tracking-wider mb-4 lg:mb-6">
+        <span class="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
+        RSAMDIO
+      </div>
+      <h1 class="text-2xl sm:text-3xl lg:text-5xl font-extrabold tracking-tight leading-[1.1] text-slate-900 mb-3 lg:mb-4">
+        RSA <span class="text-primary">Reach</span>
+      </h1>
+      <p class="text-sm lg:text-base text-slate-700 max-w-md mx-auto lg:mx-0 leading-relaxed">
+        A private community space for RSAMDIO's districts — every account and every discussion is reviewed by your District Admin before it's live.
+      </p>
+    </div>
+
+    <!-- Orbit — middle on mobile, right column (spanning both rows) on desktop -->
+    <div class="order-2 lg:order-2 lg:col-start-2 lg:row-start-1 lg:row-span-2 flex flex-col items-center">
+      <div class="orbit-wrap" style="isolation:isolate">
+        <div class="orbit-glow"></div>
+        <div class="orbit-track">
+          <div class="orbit-pin" style="--angle:0deg"><div class="flag-counter" data-country="India" style="--counter-delay:0s"><img src="https://flagcdn.com/w160/in.png" alt="India"/></div></div>
+          <div class="orbit-pin" style="--angle:45deg"><div class="flag-counter" data-country="Sri Lanka" style="--counter-delay:-2.75s"><img src="https://flagcdn.com/w160/lk.png" alt="Sri Lanka"/></div></div>
+          <div class="orbit-pin" style="--angle:90deg"><div class="flag-counter" data-country="Bangladesh" style="--counter-delay:-5.5s"><img src="https://flagcdn.com/w160/bd.png" alt="Bangladesh"/></div></div>
+          <div class="orbit-pin" style="--angle:135deg"><div class="flag-counter" data-country="Nepal" style="--counter-delay:-8.25s"><img src="https://flagcdn.com/w160/np.png" alt="Nepal"/></div></div>
+          <div class="orbit-pin" style="--angle:180deg"><div class="flag-counter" data-country="Pakistan" style="--counter-delay:-11s"><img src="https://flagcdn.com/w160/pk.png" alt="Pakistan"/></div></div>
+          <div class="orbit-pin" style="--angle:225deg"><div class="flag-counter" data-country="Maldives" style="--counter-delay:-13.75s"><img src="https://flagcdn.com/w160/mv.png" alt="Maldives"/></div></div>
+          <div class="orbit-pin" style="--angle:270deg"><div class="flag-counter" data-country="Bhutan" style="--counter-delay:-16.5s"><img src="https://flagcdn.com/w160/bt.png" alt="Bhutan"/></div></div>
+          <div class="orbit-pin" style="--angle:315deg"><div class="flag-counter" data-country="Afghanistan" style="--counter-delay:-19.25s"><img src="https://flagcdn.com/w160/af.png" alt="Afghanistan"/></div></div>
+        </div>
+        <div class="orbit-center">
+          <img src="img/rsamdio.webp" alt="RSAMDIO"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Access card — last on mobile, bottom of left column on desktop -->
+    <div class="order-3 lg:order-3 lg:col-start-1 lg:row-start-2 text-center lg:text-left">
+      <div class="bg-white/80 backdrop-blur-md border border-white rounded-2xl shadow-none sm:shadow-xl shadow-primary/10 p-4 sm:p-8 max-w-xs sm:max-w-sm mx-auto lg:mx-0">
+
+        <div id="logged-out">
+          <button id="signin-btn"
+            class="flex items-center justify-center gap-2 sm:gap-3 w-full px-4 py-2.5 sm:px-6 sm:py-3 bg-primary hover:bg-primary-dark rounded-xl shadow-sm hover:shadow-md transition font-semibold text-sm sm:text-base text-white cursor-pointer">
+            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-4 h-4 sm:w-5 sm:h-5 bg-white rounded-full p-0.5" alt=""/>
+            Continue with Google
+          </button>
+          <p class="text-xs text-slate-500 mt-3 sm:mt-4">
+            New here? You'll pick your district and your District Admin will review your request.
+            Already approved? You'll go straight in.
+          </p>
+        </div>
+
+        <div id="loading-state" class="hidden text-center py-6">
+          <p class="text-sm text-slate-400">Loading…</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+  <script src="js/env.js" onerror="console.warn('public/js/env.js missing — copy env.example.js and fill in your project values.')"></script>
+  <script type="module">
+    import { supabase, googleSignIn, routeForRole, fetchOwnProfile } from './js/auth-guard.js';
+
+    function show(id) {
+      ['logged-out', 'loading-state'].forEach(s => document.getElementById(s).classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (!session) { show('logged-out'); return; }
+      show('loading-state');
+
+      let profile;
+      try {
+        profile = await fetchOwnProfile(session.user.id);
+      } catch (err) {
+        alert('Could not load your profile: ' + err.message + '\nPlease try again.');
+        show('logged-out');
+        return;
+      }
+
+      if (!profile) {
+        window.location.href = 'request-access.html';
+        return;
+      }
+      if (profile.status !== 'active') {
+        window.location.href = 'pending-review.html';
+        return;
+      }
+      window.location.href = routeForRole(profile.role);
+    });
+
+    function startSignIn() {
+      googleSignIn().catch((err) => alert('Sign-in failed: ' + err.message));
+    }
+    document.getElementById('signin-btn').addEventListener('click', startSignIn);
+  </script>
+</body>
+</html>
