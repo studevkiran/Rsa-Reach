@@ -47,7 +47,7 @@ select is(
 
 select throws_ok(
   $$ update public.profiles set role = 'rsamdio' where id = 'd0000000-0000-0000-0000-000000000001' $$,
-  'You cannot change your own role, status, district, or violation count',
+  'You cannot change your own role, status, district, violation count, points, or live profile fields directly — submit a pending edit instead',
   'Forging the moderation-internal-write GUC does not unlock self role escalation'
 );
 
@@ -56,7 +56,7 @@ select throws_ok(
 -- =========================================================================
 select throws_ok(
   $$ update public.profiles set status = 'suspended' where id = 'd0000000-0000-0000-0000-000000000001' $$,
-  'You cannot change your own role, status, district, or violation count',
+  'You cannot change your own role, status, district, violation count, points, or live profile fields directly — submit a pending edit instead',
   'Forging the moderation-internal-write GUC does not unlock self status changes'
 );
 reset role;

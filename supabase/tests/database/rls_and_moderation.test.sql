@@ -102,13 +102,13 @@ set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000004","r
 
 select throws_ok(
   $$ update public.profiles set role = 'rsamdio' where id = 'a0000000-0000-0000-0000-000000000004' $$,
-  'You cannot change your own role, status, district, or violation count',
+  'You cannot change your own role, status, district, violation count, points, or live profile fields directly — submit a pending edit instead',
   'A user cannot escalate their own role'
 );
 
 select throws_ok(
   $$ update public.profiles set status = 'suspended' where id = 'a0000000-0000-0000-0000-000000000004' $$,
-  'You cannot change your own role, status, district, or violation count',
+  'You cannot change your own role, status, district, violation count, points, or live profile fields directly — submit a pending edit instead',
   'A user cannot change their own status'
 );
 

@@ -301,6 +301,12 @@ Phase 2/3 deliverables will be specified when their build order comes up.
   iteration.
 - Google OAuth production credentials and the Netlify production domain:
   who registers/owns these?
+- Moderation is currently binary (block outright) with no "flag for
+  review" severity tier — a denylist entry can't be marked as merely
+  suspicious rather than an automatic block. blocked_attempts (added
+  when porting the admin screens) gives admins visibility into what's
+  being blocked, but a manual-review queue for borderline content is
+  explicitly deferred to Phase 3, not designed here.
 
 Build the database layer first (schema → RLS → triggers → tests) and show
 me passing tests before writing any frontend.
