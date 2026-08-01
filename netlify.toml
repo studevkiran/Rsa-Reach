@@ -1,0 +1,18 @@
+[build]
+  publish = "public"
+  command = "node scripts/generate-config.js"
+
+# Custom 404 page for any unmatched path — Netlify's own default 404
+# would otherwise be served instead of public/404.html.
+[[redirects]]
+  from = "/*"
+  to = "/404.html"
+  status = 404
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=()"
