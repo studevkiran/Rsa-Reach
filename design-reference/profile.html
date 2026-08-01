@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Profile — RSA Reach</title>
+  <link rel="icon" type="image/png" href="img/favicon.png"/>
+  <link rel="stylesheet" href="css/tailwind.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #F5F1F3; }
+    .mrz { font-family: 'Space Mono', monospace; }
+
+    .passport {
+      background: #fff;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(92,7,48,0.18), 0 4px 16px rgba(92,7,48,0.10);
+    }
+    .passport-cover {
+      background: linear-gradient(135deg, #AE0F55 0%, #D41367 55%, #DB2A78 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .passport-cover::before {
+      content: '';
+      position: absolute;
+      top: -30%; left: -15%;
+      width: 75%; height: 160%;
+      background: radial-gradient(circle, rgba(247,168,27,0.38) 0%, rgba(255,255,255,0.10) 38%, transparent 70%);
+      pointer-events: none;
+      animation: passportGlow 5s ease-in-out infinite;
+    }
+    .passport-cover::after {
+      content: '';
+      position: absolute; inset: 0;
+      background-image: repeating-linear-gradient(
+        45deg,
+        rgba(255,255,255,0.05) 0px, rgba(255,255,255,0.05) 1px,
+        transparent 1px, transparent 8px
+      );
+      pointer-events: none;
+    }
+    @keyframes passportGlow {
+      0%, 100% { opacity: 0.85; transform: scale(1); }
+      50%       { opacity: 1;    transform: scale(1.06); }
+    }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <nav class="bg-white border-b border-hairline px-4 sm:px-6 py-3 flex items-center justify-between relative z-20">
+    <div class="flex items-center gap-2 min-w-0">
+      <a href="dashboard.html" aria-label="Back to dashboard"
+        class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-surface transition shrink-0">
+        <svg class="w-4 h-4 text-body" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+        </svg>
+      </a>
+      <span class="font-bold text-ink truncate hidden sm:inline">RSA Reach</span>
+    </div>
+    <div class="relative shrink-0">
+      <button id="account-btn" class="flex items-center gap-2">
+        <img id="nav-photo" class="w-8 h-8 rounded-full" alt="" />
+      </button>
+      <div id="account-menu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl border border-hairline shadow-xl py-1 text-sm z-30">
+        <a href="dashboard.html" class="block px-4 py-2 hover:bg-surface text-ink">Dashboard</a>
+        <a href="topics.html" class="block px-4 py-2 hover:bg-surface text-ink">Topics</a>
+        <a href="leaderboard.html" class="block px-4 py-2 hover:bg-surface text-ink">Leaderboard</a>
+        <button id="signout-btn" class="w-full text-left px-4 py-2 hover:bg-surface text-body border-t border-hairline mt-1">Sign out</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-lg mx-auto px-4 py-8 sm:py-10">
+
+    <div id="view-mode">
+      <div class="passport mb-6">
+        <div class="passport-cover px-5 py-5 relative z-10">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 rounded-full bg-white flex items-center justify-center shrink-0 p-1.5 shadow-sm">
+                <img src="img/rsamdio.webp" alt="RSAMDIO" class="w-full h-full object-contain"/>
+              </div>
+              <div class="min-w-0">
+                <p class="text-white text-xs font-extrabold tracking-widest uppercase leading-none">RSAMDIO</p>
+                <p class="text-white/50 text-[9px] tracking-wider uppercase mt-0.5">South Asia Rotaract</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1 bg-white/15 border border-white/25 rounded-full shrink-0">
+              <span class="text-white text-[10px] font-bold tracking-widest uppercase">RSA Reach</span>
+            </div>
+          </div>
+
+          <div class="flex gap-4 items-end">
+            <img id="view-photo" class="w-20 h-24 object-cover rounded-xl border-2 border-white/30 shadow-lg shrink-0" alt=""/>
+            <div class="pb-1 min-w-0">
+              <p class="text-white/40 text-[9px] font-bold uppercase tracking-widest mb-0.5">Full Name</p>
+              <h1 id="view-name" class="text-white text-xl font-extrabold leading-tight break-words"></h1>
+              <div class="flex flex-wrap items-center gap-1.5 mt-2">
+                <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/15 border border-white/25 text-white text-[11px] font-semibold">
+                  <svg class="w-3 h-3 text-white/70 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                  <span id="view-district"></span>
+                </span>
+                <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-white/15 border border-white/25 text-white text-[11px] font-semibold">
+                  <svg class="w-3 h-3 text-white/70 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l8-4v18M13 21V9l6 4v8M9 9v.01M9 12v.01M9 15v.01M9 18v.01"/>
+                  </svg>
+                  <span id="view-club"></span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white px-6 pt-5 pb-6">
+          <div class="flex gap-0.5 mb-5">
+            <div class="h-1 flex-1 rounded-full bg-primary"></div>
+            <div class="h-1 w-4 rounded-full bg-pink-200"></div>
+            <div class="h-1 w-2 rounded-full bg-pink-100"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-5">
+            <div class="bg-pink-50 rounded-xl p-4 text-center">
+              <p id="view-alltime" class="text-2xl font-extrabold text-primary mrz"></p>
+              <p class="text-[11px] uppercase tracking-wide text-muted font-bold mt-1">Topics joined (all-time)</p>
+            </div>
+            <div class="bg-surface rounded-xl p-4 text-center">
+              <p id="view-month" class="text-2xl font-extrabold text-ink mrz"></p>
+              <p class="text-[11px] uppercase tracking-wide text-muted font-bold mt-1">Topics this month</p>
+            </div>
+          </div>
+
+          <div class="border-t border-dashed border-hairline pt-3">
+            <p id="mrz-line" class="mrz text-[8px] text-muted/60 tracking-widest overflow-hidden whitespace-nowrap"></p>
+            <p class="mrz text-[8px] text-muted/30 tracking-widest mt-0.5">RSAMDIO&lt;&lt;RSAREACH&lt;&lt;SOUTH&lt;&lt;ASIA&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;</p>
+          </div>
+        </div>
+      </div>
+
+      <button id="edit-btn" class="w-full bg-white border border-hairline hover:border-primary text-ink font-semibold py-3 rounded-xl transition">
+        Edit profile
+      </button>
+    </div>
+
+    <form id="edit-form" class="hidden bg-white rounded-2xl shadow-xl shadow-primary/10 border border-hairline p-6 sm:p-8 space-y-5">
+      <h2 class="text-lg font-bold text-ink">Edit profile</h2>
+      <div class="grid grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5">Prefix</label>
+          <button type="button" id="prefix-select-btn"
+            class="w-full px-4 py-2.5 border border-hairline rounded-xl text-sm text-left bg-white hover:border-primary transition truncate">
+            <span id="prefix-selected-label" class="text-muted">Select prefix</span>
+          </button>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5">Full name</label>
+          <input id="edit-fullName" type="text" required maxlength="200" class="w-full px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm" />
+        </div>
+      </div>
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5">District</label>
+        <input id="edit-district" type="text" disabled
+          class="w-full px-4 py-2.5 rounded-xl border border-hairline bg-surface text-muted text-sm" />
+        <p class="text-[11px] text-muted mt-1">District can't be changed here — contact RSAMDIO if this is wrong.</p>
+      </div>
+      <div>
+        <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5">Club</label>
+        <input id="edit-club" type="text" required maxlength="200" class="w-full px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm" />
+      </div>
+      <div class="flex gap-3">
+        <button id="cancel-btn" type="button" class="flex-1 bg-surface hover:bg-hairline text-ink font-semibold py-3 rounded-xl transition">Cancel</button>
+        <button id="save-btn" type="submit" class="flex-1 bg-primary hover:bg-primary-dark text-white font-semibold py-3 rounded-xl transition">Save</button>
+      </div>
+    </form>
+  </main>
+
+  <!-- Prefix select popup -->
+  <div id="prefix-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 max-h-[80vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-ink">Select your prefix(es)</h3>
+        <button type="button" id="prefix-modal-close" class="text-muted hover:text-ink transition text-lg leading-none">✕</button>
+      </div>
+      <div id="prefix-modal-options" class="space-y-2"></div>
+      <p class="text-xs text-muted mt-3 mb-1">Select any that apply — most people just pick "Rtr."</p>
+      <button type="button" id="prefix-modal-done"
+        class="w-full mt-2 py-2.5 bg-primary text-white font-bold rounded-xl text-sm hover:bg-primary-dark transition">
+        Done
+      </button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireActiveUser, wireAccountMenu, initFirebase } from './js/auth-guard.js';
+    import { doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js";
+
+    const { db } = initFirebase();
+    let currentUid = null;
+    let profile = null;
+
+    // ---------- Prefix picker ----------
+    const PREFIX_MEANINGS = {
+      'PHF': 'Paul Harris Fellow', 'IPP': 'Immediate Past President', 'PP': 'Past President',
+      'PDRR': 'Past DRR', 'DRR': 'District Rotaract Representative', 'DRRN': 'DRR Nominee',
+      'ZRR': 'Zone Rotaract Representative', 'Rtn.': 'Rotarian', 'Rtr.': 'Rotaractor'
+    };
+    const PREFIX_SECTIONS = [
+      { colorVar: '#FFFFFF', headerColor: '#94A3B8', dark: false, label: 'Rotaractor', items: ['Rtr.'] },
+      { colorVar: '#FBDCEA', dark: false, label: 'Presidency', exclusive: true, items: ['IPP', 'PP'] },
+      { colorVar: '#F4B3D0', dark: false, label: 'Zone', items: ['ZRR'] },
+      { colorVar: '#EC85B2', dark: false, label: 'DRR Track', exclusive: true, items: ['PDRR', 'DRR', 'DRRN'] },
+      { colorVar: '#E15393', dark: true,  label: 'Rotarian', items: ['Rtn.'] },
+      { colorVar: '#DB2A78', dark: true,  label: 'Paul Harris Fellow', items: ['PHF'] },
+    ];
+    const PREFIX_EXCLUSIVE_GROUPS = PREFIX_SECTIONS.filter(s => s.exclusive).map(s => s.items);
+    function exclusiveGroupOf(prefix) { return PREFIX_EXCLUSIVE_GROUPS.find(g => g.includes(prefix)); }
+    let selectedPrefixes = new Set();
+
+    function prefixRowHtml(p, section) {
+      const checked = selectedPrefixes.has(p) ? 'checked' : '';
+      const textCls = section.dark ? 'text-white' : 'text-slate-800';
+      const subCls  = section.dark ? 'text-white/75' : 'text-slate-600/80';
+      const divider = section.dark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.12)';
+      const tickColor = section.dark ? 'white' : '#D41367';
+      return `
+      <label class="flex items-stretch rounded-md overflow-hidden cursor-pointer transition hover:brightness-95"
+        style="background: ${section.colorVar}; border: 1px solid rgba(0,0,0,0.10); box-shadow: 0 3px 0 rgba(0,0,0,0.18);">
+        <span class="flex items-center justify-center px-3" style="border-right: 1px solid ${divider};">
+          <input type="checkbox" class="prefix-checkbox w-4 h-4 shrink-0 rounded" style="accent-color: ${tickColor};" data-prefix="${p}" ${checked}/>
+        </span>
+        <span class="flex-1 flex items-center gap-1.5 px-3 py-3">
+          <span class="font-bold text-sm ${textCls}">${p}</span> <span class="text-xs ${subCls}">${PREFIX_MEANINGS[p]}</span>
+        </span>
+      </label>`;
+    }
+    function renderPrefixModal() {
+      document.getElementById('prefix-modal-options').innerHTML = PREFIX_SECTIONS.map(section => {
+        const hColor = section.headerColor || section.colorVar;
+        const header = `
+          <p class="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide mt-1 mb-1.5" style="color: ${hColor};">
+            <span class="w-1.5 h-1.5 rounded-full inline-block" style="background: ${hColor};"></span>
+            ${section.label}${section.exclusive ? ' — pick one' : ''}
+          </p>`;
+        return header + section.items.map(p => prefixRowHtml(p, section)).join('');
+      }).join('');
+      document.querySelectorAll('.prefix-checkbox').forEach(cb => {
+        cb.addEventListener('change', () => {
+          const p = cb.dataset.prefix;
+          if (cb.checked) {
+            selectedPrefixes.add(p);
+            const group = exclusiveGroupOf(p);
+            if (group) group.filter(o => o !== p).forEach(o => {
+              selectedPrefixes.delete(o);
+              const otherCb = document.querySelector(`.prefix-checkbox[data-prefix="${o}"]`);
+              if (otherCb) otherCb.checked = false;
+            });
+          } else {
+            selectedPrefixes.delete(p);
+          }
+        });
+      });
+    }
+    function updatePrefixButtonLabel() {
+      const label = document.getElementById('prefix-selected-label');
+      if (selectedPrefixes.size === 0) {
+        label.textContent = 'Select prefix'; label.classList.add('text-muted');
+      } else {
+        label.textContent = Array.from(selectedPrefixes).join(' '); label.classList.remove('text-muted');
+      }
+    }
+    document.getElementById('prefix-select-btn').addEventListener('click', () => {
+      renderPrefixModal();
+      document.getElementById('prefix-modal').classList.remove('hidden');
+    });
+    document.getElementById('prefix-modal-close').addEventListener('click', () => {
+      document.getElementById('prefix-modal').classList.add('hidden');
+      updatePrefixButtonLabel();
+    });
+    document.getElementById('prefix-modal-done').addEventListener('click', () => {
+      document.getElementById('prefix-modal').classList.add('hidden');
+      updatePrefixButtonLabel();
+    });
+
+    // ---------- View rendering ----------
+    async function renderView() {
+      const prefixLine = (profile.prefixes || []).join(' ');
+      const shownName = profile.displayName || '';
+      document.getElementById('view-photo').src = profile.photoURL || '';
+      document.getElementById('view-name').textContent = [prefixLine, shownName].filter(Boolean).join(' ');
+      document.getElementById('view-district').textContent = profile.districtName || '';
+      document.getElementById('view-club').textContent = profile.club || '';
+
+      const statsSnap = await getDoc(doc(db, 'leaderboardStats', currentUid));
+      const stats = statsSnap.exists() ? statsSnap.data() : { allTime: 0, currentMonth: 0 };
+      document.getElementById('view-alltime').textContent = stats.allTime ?? 0;
+      document.getElementById('view-month').textContent = stats.currentMonth ?? 0;
+
+      const mrzName = shownName.toUpperCase().replace(/\s+/g, '<');
+      document.getElementById('mrz-line').textContent = `P<RSA${mrzName}<<<<<<<<<<<<<<<<<<<<<<<<<<<<<`.substring(0, 44);
+    }
+
+    requireActiveUser().then((p) => {
+      currentUid = p.uid;
+      profile = p;
+      document.getElementById('nav-photo').src = profile.photoURL || '';
+      wireAccountMenu();
+      renderView();
+    });
+
+    document.getElementById('edit-btn').addEventListener('click', () => {
+      document.getElementById('edit-fullName').value = profile.displayName || '';
+      document.getElementById('edit-district').value = profile.districtName || '';
+      document.getElementById('edit-club').value = profile.club || '';
+      selectedPrefixes = new Set(profile.prefixes || []);
+      updatePrefixButtonLabel();
+      document.getElementById('view-mode').classList.add('hidden');
+      document.getElementById('edit-form').classList.remove('hidden');
+    });
+    document.getElementById('cancel-btn').addEventListener('click', () => {
+      document.getElementById('edit-form').classList.add('hidden');
+      document.getElementById('view-mode').classList.remove('hidden');
+    });
+    document.getElementById('edit-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('save-btn');
+      btn.textContent = 'Saving…'; btn.disabled = true;
+      try {
+        const updates = {
+          displayName: document.getElementById('edit-fullName').value.trim(),
+          club: document.getElementById('edit-club').value.trim(),
+          prefixes: Array.from(selectedPrefixes)
+        };
+        await updateDoc(doc(db, 'users', currentUid), updates);
+        profile = { ...profile, ...updates };
+        await renderView();
+        document.getElementById('edit-form').classList.add('hidden');
+        document.getElementById('view-mode').classList.remove('hidden');
+      } catch (err) {
+        alert('Error saving profile: ' + err.message);
+      } finally {
+        btn.textContent = 'Save'; btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

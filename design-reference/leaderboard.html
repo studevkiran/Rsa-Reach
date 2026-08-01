@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leaderboard — RSA Reach</title>
+  <link rel="icon" type="image/png" href="img/favicon.png"/>
+  <link rel="stylesheet" href="css/tailwind.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #F5F1F3; }
+    .mrz { font-family: 'Space Mono', monospace; }
+    .rank-1 { background: linear-gradient(135deg, #FDECC8, #FDF2F7); border-color: #F7A81B; }
+    .rank-2 { background: linear-gradient(135deg, #F1F5F9, #FDF2F7); border-color: #94A3B8; }
+    .rank-3 { background: linear-gradient(135deg, #FBE7D4, #FDF2F7); border-color: #C97D3C; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <nav class="bg-white border-b border-hairline px-4 sm:px-6 py-3 flex items-center justify-between relative z-20">
+    <div class="flex items-center gap-2 min-w-0">
+      <a href="dashboard.html" aria-label="Back to dashboard"
+        class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-surface transition shrink-0">
+        <svg class="w-4 h-4 text-body" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+        </svg>
+      </a>
+      <span class="font-bold text-ink truncate hidden sm:inline">RSA Reach</span>
+    </div>
+    <div class="relative shrink-0">
+      <button id="account-btn" class="flex items-center gap-2">
+        <img id="nav-photo" class="w-8 h-8 rounded-full" alt="" />
+      </button>
+      <div id="account-menu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl border border-hairline shadow-xl py-1 text-sm z-30">
+        <a href="dashboard.html" class="block px-4 py-2 hover:bg-surface text-ink">Dashboard</a>
+        <a href="topics.html" class="block px-4 py-2 hover:bg-surface text-ink">Topics</a>
+        <a href="profile.html" class="block px-4 py-2 hover:bg-surface text-ink border-t border-hairline mt-1 pt-2">My Profile</a>
+        <button id="signout-btn" class="w-full text-left px-4 py-2 hover:bg-surface text-body">Sign out</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-lg mx-auto px-4 py-6 sm:py-8">
+    <h1 class="text-xl font-bold text-ink mb-4">Leaderboard</h1>
+    <p class="text-xs text-muted -mt-3 mb-4">Ranked by number of different topics you've participated in — posting more in one topic doesn't raise your rank.</p>
+
+    <div class="flex gap-2 mb-3">
+      <button id="tab-month-btn" class="tab-btn flex-1 px-4 py-2 rounded-xl text-sm font-semibold bg-primary text-white">This month</button>
+      <button id="tab-alltime-btn" class="tab-btn flex-1 px-4 py-2 rounded-xl text-sm font-semibold text-muted bg-white border border-hairline">All-time</button>
+    </div>
+    <div class="flex gap-2 mb-5">
+      <button id="scope-global-btn" class="scope-btn flex-1 px-4 py-2 rounded-xl text-sm font-semibold bg-ink text-white">Global</button>
+      <button id="scope-district-btn" class="scope-btn flex-1 px-4 py-2 rounded-xl text-sm font-semibold text-muted bg-white border border-hairline">My district</button>
+    </div>
+
+    <div id="board-list" class="space-y-2">
+      <p class="text-sm text-muted">Loading…</p>
+    </div>
+
+    <div id="my-rank-card" class="hidden sticky bottom-4 mt-4 bg-white rounded-2xl border-2 border-primary shadow-lg p-3 flex items-center gap-3">
+      <span id="my-rank-num" class="mrz font-bold text-primary w-10 text-center"></span>
+      <img id="my-rank-photo" class="w-9 h-9 rounded-full shrink-0" alt="" />
+      <span class="flex-1 min-w-0 text-sm font-semibold text-ink truncate">You</span>
+      <span id="my-rank-points" class="mrz font-bold text-ink"></span>
+    </div>
+  </main>
+
+  <script type="module">
+    import { requireActiveUser, wireAccountMenu, initFirebase } from './js/auth-guard.js';
+    import {
+      collection, query, where, orderBy, limit, getDocs, getDoc, doc, getCountFromServer
+    } from "https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js";
+
+    const { db } = initFirebase();
+    let myUid = null, myDistrictId = null, myPhotoURL = '';
+    let currentField = 'currentMonth'; // or 'allTime'
+    let currentScope = 'global'; // or 'district'
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s ?? '';
+      return div.innerHTML;
+    }
+    function rankBadgeClass(rank) {
+      if (rank === 1) return 'rank-1 border-2';
+      if (rank === 2) return 'rank-2 border-2';
+      if (rank === 3) return 'rank-3 border-2';
+      return 'border border-hairline';
+    }
+
+    requireActiveUser().then((profile) => {
+      myUid = profile.uid;
+      myDistrictId = profile.districtId;
+      myPhotoURL = profile.photoURL || '';
+      document.getElementById('nav-photo').src = myPhotoURL;
+      wireAccountMenu();
+      loadBoard();
+    });
+
+    async function loadBoard() {
+      const list = document.getElementById('board-list');
+      list.innerHTML = '<p class="text-sm text-muted">Loading…</p>';
+
+      const constraints = [orderBy(currentField, 'desc'), limit(50)];
+      if (currentScope === 'district') constraints.unshift(where('districtId', '==', myDistrictId));
+
+      const snap = await getDocs(query(collection(db, 'leaderboardStats'), ...constraints));
+
+      if (snap.empty) {
+        list.innerHTML = `<p class="text-sm text-muted bg-white rounded-xl border border-hairline p-4">${currentScope === 'district' ? 'No one in your district has participated yet.' : 'No participation yet — be the first to post in a live topic.'}</p>`;
+        document.getElementById('my-rank-card').classList.add('hidden');
+        return;
+      }
+
+      let myRank = null;
+      list.innerHTML = snap.docs.map((d, i) => {
+        const u = d.data();
+        const rank = i + 1;
+        const isMe = d.id === myUid;
+        if (isMe) myRank = { rank, value: u[currentField] ?? 0 };
+        return `
+        <div class="rounded-xl p-3 flex items-center gap-3 ${rankBadgeClass(rank)} ${isMe ? 'ring-2 ring-primary' : 'bg-white'}">
+          <span class="mrz font-bold w-7 text-center ${rank <= 3 ? 'text-ink' : 'text-muted'}">${rank}</span>
+          <img src="${u.photoURL || ''}" class="w-9 h-9 rounded-full shrink-0" alt="" />
+          <div class="flex-1 min-w-0">
+            <span class="block text-sm font-semibold text-ink truncate">${escapeHtml(u.displayName)}${isMe ? ' <span class="text-primary">(you)</span>' : ''}</span>
+            ${currentScope === 'global' ? `<span class="block text-[11px] text-muted truncate">${escapeHtml(u.districtName || '')}</span>` : ''}
+          </div>
+          <span class="mrz font-bold text-primary">${u[currentField] ?? 0}</span>
+        </div>`;
+      }).join('');
+
+      const myCard = document.getElementById('my-rank-card');
+      if (!myRank) {
+        // Not in the visible top 50 — compute exact rank (ties share a rank:
+        // rank = 1 + count of strictly-higher scores).
+        const myStatsSnap = await getDoc(doc(db, 'leaderboardStats', myUid));
+        const myValue = myStatsSnap.exists() ? (myStatsSnap.data()[currentField] ?? 0) : 0;
+        const aheadConstraints = [where(currentField, '>', myValue)];
+        if (currentScope === 'district') aheadConstraints.unshift(where('districtId', '==', myDistrictId));
+        const aheadSnap = await getCountFromServer(query(collection(db, 'leaderboardStats'), ...aheadConstraints));
+        myRank = { rank: aheadSnap.data().count + 1, value: myValue };
+      }
+
+      document.getElementById('my-rank-num').textContent = '#' + myRank.rank;
+      document.getElementById('my-rank-photo').src = myPhotoURL;
+      document.getElementById('my-rank-points').textContent = myRank.value;
+      myCard.classList.toggle('hidden', myRank.rank <= 50);
+    }
+
+    function setPeriod(field) {
+      currentField = field;
+      document.getElementById('tab-month-btn').classList.toggle('bg-primary', field === 'currentMonth');
+      document.getElementById('tab-month-btn').classList.toggle('text-white', field === 'currentMonth');
+      document.getElementById('tab-month-btn').classList.toggle('text-muted', field !== 'currentMonth');
+      document.getElementById('tab-month-btn').classList.toggle('bg-white', field !== 'currentMonth');
+      document.getElementById('tab-month-btn').classList.toggle('border', field !== 'currentMonth');
+      document.getElementById('tab-alltime-btn').classList.toggle('bg-primary', field === 'allTime');
+      document.getElementById('tab-alltime-btn').classList.toggle('text-white', field === 'allTime');
+      document.getElementById('tab-alltime-btn').classList.toggle('text-muted', field !== 'allTime');
+      document.getElementById('tab-alltime-btn').classList.toggle('bg-white', field !== 'allTime');
+      document.getElementById('tab-alltime-btn').classList.toggle('border', field !== 'allTime');
+      loadBoard();
+    }
+    function setScope(scope) {
+      currentScope = scope;
+      document.getElementById('scope-global-btn').classList.toggle('bg-ink', scope === 'global');
+      document.getElementById('scope-global-btn').classList.toggle('text-white', scope === 'global');
+      document.getElementById('scope-global-btn').classList.toggle('text-muted', scope !== 'global');
+      document.getElementById('scope-global-btn').classList.toggle('bg-white', scope !== 'global');
+      document.getElementById('scope-global-btn').classList.toggle('border', scope !== 'global');
+      document.getElementById('scope-district-btn').classList.toggle('bg-ink', scope === 'district');
+      document.getElementById('scope-district-btn').classList.toggle('text-white', scope === 'district');
+      document.getElementById('scope-district-btn').classList.toggle('text-muted', scope !== 'district');
+      document.getElementById('scope-district-btn').classList.toggle('bg-white', scope !== 'district');
+      document.getElementById('scope-district-btn').classList.toggle('border', scope !== 'district');
+      loadBoard();
+    }
+    document.getElementById('tab-month-btn').addEventListener('click', () => setPeriod('currentMonth'));
+    document.getElementById('tab-alltime-btn').addEventListener('click', () => setPeriod('allTime'));
+    document.getElementById('scope-global-btn').addEventListener('click', () => setScope('global'));
+    document.getElementById('scope-district-btn').addEventListener('click', () => setScope('district'));
+  </script>
+</body>
+</html>

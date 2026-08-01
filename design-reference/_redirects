@@ -1,0 +1,3 @@
+# Friendly root alias — once a custom domain/subdomain is assigned, add a
+# redirect here the same way every other rsamdio site does
+# (e.g. https://rsamdio-engage.netlify.app/* https://engage.rsamdio.org/:splat 301!)

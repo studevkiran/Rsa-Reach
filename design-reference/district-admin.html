@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>District Admin — RSA Reach</title>
+  <link rel="icon" type="image/png" href="img/favicon.png"/>
+  <link rel="stylesheet" href="css/tailwind.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #F5F1F3; }
+    .tab-badge { min-width: 18px; }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <nav class="bg-white border-b border-hairline px-4 sm:px-6 py-3 flex items-center justify-between relative z-20">
+    <div class="flex items-center gap-2 min-w-0">
+      <img src="img/rsamdio.webp" class="h-6 w-auto shrink-0" alt="" />
+      <span class="font-bold text-ink truncate">District Admin <span id="district-name-tag" class="text-muted font-medium"></span></span>
+    </div>
+    <div class="relative shrink-0">
+      <button id="account-btn" class="flex items-center gap-2">
+        <img id="nav-photo" class="w-8 h-8 rounded-full" alt="" />
+      </button>
+      <div id="account-menu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl border border-hairline shadow-xl py-1 text-sm z-30">
+        <a href="dashboard.html" class="block px-4 py-2 hover:bg-surface text-ink">My Dashboard</a>
+        <button id="signout-btn" class="w-full text-left px-4 py-2 hover:bg-surface text-body border-t border-hairline mt-1">Sign out</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-3xl mx-auto px-4 py-6 sm:py-8">
+
+    <div class="flex gap-2 mb-6 overflow-x-auto pb-1">
+      <button data-tab="users" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold bg-primary text-white flex items-center gap-1.5">
+        User approvals <span id="badge-users" class="tab-badge hidden text-[10px] bg-white/25 rounded-full px-1.5 py-0.5"></span>
+      </button>
+      <button data-tab="topics" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white flex items-center gap-1.5">
+        Topic approvals <span id="badge-topics" class="tab-badge hidden text-[10px] bg-primary/10 text-primary rounded-full px-1.5 py-0.5"></span>
+      </button>
+      <button data-tab="moderation" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white flex items-center gap-1.5">
+        Moderation <span id="badge-moderation" class="tab-badge hidden text-[10px] bg-primary/10 text-primary rounded-full px-1.5 py-0.5"></span>
+      </button>
+      <button data-tab="members" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white">Members</button>
+    </div>
+
+    <div id="tab-users"><div id="users-list" class="space-y-3"><p class="text-sm text-muted">Loading…</p></div></div>
+    <div id="tab-topics" class="hidden"><div id="topics-list" class="space-y-3"><p class="text-sm text-muted">Loading…</p></div></div>
+    <div id="tab-moderation" class="hidden"><div id="moderation-list" class="space-y-3"><p class="text-sm text-muted">Loading…</p></div></div>
+    <div id="tab-members" class="hidden"><div id="members-list" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div></div>
+  </main>
+
+  <script type="module">
+    import { requireActiveUser, wireAccountMenu, initFirebase, callFn, formatTimestamp } from './js/auth-guard.js';
+    import { collection, query, where, orderBy, onSnapshot } from "https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js";
+
+    const { db } = initFirebase();
+    let myDistrictId = null;
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s ?? '';
+      return div.innerHTML;
+    }
+    function setBadge(id, count) {
+      const el = document.getElementById(id);
+      if (count > 0) { el.textContent = count; el.classList.remove('hidden'); }
+      else { el.classList.add('hidden'); }
+    }
+
+    requireActiveUser({ allowedRoles: ['districtAdmin'] }).then((profile) => {
+      myDistrictId = profile.districtId;
+      document.getElementById('nav-photo').src = profile.photoURL || '';
+      document.getElementById('district-name-tag').textContent = profile.districtName ? `· ${profile.districtName}` : '';
+      wireAccountMenu();
+      watchUsers();
+      watchTopics();
+      watchModeration();
+      watchMembers();
+    });
+
+    function setTab(tab) {
+      ['users', 'topics', 'moderation', 'members'].forEach((t) => {
+        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.querySelector(`[data-tab="${t}"]`);
+        btn.classList.toggle('bg-primary', t === tab);
+        btn.classList.toggle('text-white', t === tab);
+        btn.classList.toggle('text-muted', t !== tab);
+      });
+    }
+    document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+
+    async function runAction(btn, fn, ...args) {
+      btn.disabled = true;
+      const original = btn.textContent;
+      btn.textContent = '…';
+      try {
+        await callFn(fn, ...args);
+      } catch (err) {
+        alert(err.message || 'Action failed.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = original;
+      }
+    }
+
+    // ---------- User approvals ----------
+    function watchUsers() {
+      const list = document.getElementById('users-list');
+      onSnapshot(
+        query(collection(db, 'users'), where('districtId', '==', myDistrictId), where('status', '==', 'pending'), orderBy('createdAt', 'asc')),
+        (snap) => {
+          setBadge('badge-users', snap.size);
+          if (snap.empty) { list.innerHTML = '<p class="text-sm text-muted">No pending requests.</p>'; return; }
+          list.innerHTML = snap.docs.map((d) => {
+            const u = d.data();
+            return `
+            <div class="bg-white rounded-2xl border border-hairline p-4">
+              <div class="flex items-center gap-3">
+                <img src="${u.photoURL || ''}" class="w-10 h-10 rounded-full shrink-0" alt="" />
+                <div class="min-w-0 flex-1">
+                  <p class="font-semibold text-ink truncate">${escapeHtml([(u.prefixes||[]).join(' '), u.displayName].filter(Boolean).join(' '))}</p>
+                  <p class="text-xs text-muted truncate">${escapeHtml(u.email)} · ${escapeHtml(u.club || '')}</p>
+                </div>
+              </div>
+              <div class="flex gap-2 mt-3">
+                <button data-uid="${d.id}" class="approve-user-btn flex-1 bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2 rounded-xl transition">Approve</button>
+                <button data-uid="${d.id}" class="reject-user-btn flex-1 bg-surface hover:bg-hairline text-ink text-sm font-semibold py-2 rounded-xl transition">Reject</button>
+              </div>
+            </div>`;
+          }).join('');
+
+          list.querySelectorAll('.approve-user-btn').forEach((btn) =>
+            btn.addEventListener('click', () => runAction(btn, 'approveUser', { targetUid: btn.dataset.uid })));
+          list.querySelectorAll('.reject-user-btn').forEach((btn) =>
+            btn.addEventListener('click', () => {
+              const reason = prompt('Reason for rejecting (optional):') || '';
+              runAction(btn, 'rejectUser', { targetUid: btn.dataset.uid, reason });
+            }));
+        }
+      );
+    }
+
+    // ---------- Topic approvals ----------
+    function watchTopics() {
+      const list = document.getElementById('topics-list');
+      onSnapshot(
+        query(collection(db, 'topics'), where('requestedByDistrictId', '==', myDistrictId), where('status', '==', 'pending'), orderBy('createdAt', 'asc')),
+        (snap) => {
+          setBadge('badge-topics', snap.size);
+          if (snap.empty) { list.innerHTML = '<p class="text-sm text-muted">No pending topic requests.</p>'; return; }
+          list.innerHTML = snap.docs.map((d) => {
+            const t = d.data();
+            return `
+            <div class="bg-white rounded-2xl border border-hairline p-4">
+              <p class="font-semibold text-ink">${escapeHtml(t.title)}</p>
+              <p class="text-sm text-body mt-1">${escapeHtml(t.description)}</p>
+              <p class="text-xs text-muted mt-2">Requested by ${escapeHtml(t.requestedByDisplayName)}${t.moderationFlag ? ' · <span class="text-amber-600 font-semibold">flagged for review</span>' : ''}</p>
+              <div class="flex gap-2 mt-3">
+                <button data-id="${d.id}" class="approve-topic-btn flex-1 bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2 rounded-xl transition">Approve</button>
+                <button data-id="${d.id}" class="reject-topic-btn flex-1 bg-surface hover:bg-hairline text-ink text-sm font-semibold py-2 rounded-xl transition">Reject</button>
+              </div>
+            </div>`;
+          }).join('');
+
+          list.querySelectorAll('.approve-topic-btn').forEach((btn) =>
+            btn.addEventListener('click', () => runAction(btn, 'approveTopic', { topicId: btn.dataset.id })));
+          list.querySelectorAll('.reject-topic-btn').forEach((btn) =>
+            btn.addEventListener('click', () => {
+              const reason = prompt('Reason for rejecting (optional):') || '';
+              runAction(btn, 'rejectTopic', { topicId: btn.dataset.id, reason });
+            }));
+        }
+      );
+    }
+
+    // ---------- Moderation queue ----------
+    function watchModeration() {
+      const list = document.getElementById('moderation-list');
+      onSnapshot(
+        query(collection(db, 'moderationQueue'), where('authorDistrictId', '==', myDistrictId), where('status', '==', 'open'), orderBy('createdAt', 'desc')),
+        (snap) => {
+          setBadge('badge-moderation', snap.size);
+          if (snap.empty) { list.innerHTML = '<p class="text-sm text-muted">Nothing flagged right now.</p>'; return; }
+          list.innerHTML = snap.docs.map((d) => {
+            const m = d.data();
+            return `
+            <div class="bg-white rounded-2xl border border-hairline p-4">
+              <p class="text-[10px] font-bold uppercase tracking-wide text-amber-600">${m.targetType === 'message' ? 'Message' : 'Topic request'}</p>
+              <p class="text-sm text-ink mt-1 whitespace-pre-wrap break-words">${escapeHtml(m.content)}</p>
+              <p class="text-xs text-muted mt-2">Matched: ${escapeHtml((m.matchedTerms || []).join(', ') || '—')} · ${formatTimestamp(m.createdAt)}</p>
+              <div class="flex gap-2 mt-3">
+                <button data-id="${d.id}" data-res="dismissed" class="resolve-btn flex-1 bg-surface hover:bg-hairline text-ink text-xs font-semibold py-2 rounded-xl transition">Dismiss</button>
+                <button data-id="${d.id}" data-res="content_removed" class="resolve-btn flex-1 bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-semibold py-2 rounded-xl transition">Remove content</button>
+                <button data-id="${d.id}" data-res="user_suspended" class="resolve-btn flex-1 bg-red-50 hover:bg-red-100 text-red-600 text-xs font-semibold py-2 rounded-xl transition">Suspend user</button>
+              </div>
+            </div>`;
+          }).join('');
+
+          list.querySelectorAll('.resolve-btn').forEach((btn) =>
+            btn.addEventListener('click', () => {
+              const note = btn.dataset.res === 'dismissed' ? '' : (prompt('Optional note for the audit log:') || '');
+              runAction(btn, 'resolveModerationQueueItem', { id: btn.dataset.id, resolution: btn.dataset.res, note });
+            }));
+        }
+      );
+    }
+
+    // ---------- Members ----------
+    const STATUS_CLASS = {
+      active: 'bg-pink-50 text-primary', suspended: 'bg-red-50 text-red-600',
+      pending: 'bg-amber-50 text-amber-700', rejected: 'bg-surface text-muted',
+    };
+    function watchMembers() {
+      const list = document.getElementById('members-list');
+      onSnapshot(
+        query(collection(db, 'users'), where('districtId', '==', myDistrictId), orderBy('displayName', 'asc')),
+        (snap) => {
+          if (snap.empty) { list.innerHTML = '<p class="text-sm text-muted">No members yet.</p>'; return; }
+          list.innerHTML = snap.docs.map((d) => {
+            const u = d.data();
+            return `
+            <div class="bg-white rounded-xl border border-hairline p-3 flex items-center gap-3">
+              <img src="${u.photoURL || ''}" class="w-8 h-8 rounded-full shrink-0" alt="" />
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-ink truncate">${escapeHtml(u.displayName)}</p>
+                <p class="text-[11px] text-muted truncate">${escapeHtml(u.email)} · ${u.violationCount || 0} violation${u.violationCount === 1 ? '' : 's'}</p>
+              </div>
+              <span class="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full shrink-0 ${STATUS_CLASS[u.status] || ''}">${u.status}</span>
+              ${u.status === 'active' ? `<button data-uid="${d.id}" class="suspend-btn text-xs font-semibold text-red-600 hover:text-red-700 shrink-0">Suspend</button>` : ''}
+              ${u.status === 'suspended' ? `<button data-uid="${d.id}" class="reactivate-btn text-xs font-semibold text-primary hover:text-primary-dark shrink-0">Reactivate</button>` : ''}
+            </div>`;
+          }).join('');
+
+          list.querySelectorAll('.suspend-btn').forEach((btn) =>
+            btn.addEventListener('click', () => {
+              const reason = prompt('Reason for suspending (optional):') || '';
+              runAction(btn, 'suspendUser', { targetUid: btn.dataset.uid, reason });
+            }));
+          list.querySelectorAll('.reactivate-btn').forEach((btn) =>
+            btn.addEventListener('click', () => runAction(btn, 'reactivateUser', { targetUid: btn.dataset.uid })));
+        }
+      );
+    }
+  </script>
+</body>
+</html>

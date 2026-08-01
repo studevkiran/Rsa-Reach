@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat — RSA Reach</title>
+  <link rel="icon" type="image/png" href="img/favicon.png"/>
+  <link rel="stylesheet" href="css/tailwind.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    html, body { height: 100%; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #F5F1F3; }
+    .mrz { font-family: 'Space Mono', monospace; }
+    #message-list { scroll-behavior: smooth; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <nav class="bg-white border-b border-hairline px-4 sm:px-6 py-3 flex items-center justify-between relative z-20 shrink-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <a href="topics.html" aria-label="Back to topics"
+        class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-surface transition shrink-0">
+        <svg class="w-4 h-4 text-body" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+        </svg>
+      </a>
+      <div class="min-w-0">
+        <p id="topic-title" class="font-bold text-ink truncate leading-tight">Loading…</p>
+        <p id="topic-countdown" class="mrz text-[11px] text-primary font-bold leading-tight"></p>
+      </div>
+    </div>
+    <img id="nav-photo" class="w-8 h-8 rounded-full shrink-0" alt="" />
+  </nav>
+
+  <main class="flex-1 flex flex-col max-w-2xl w-full mx-auto min-h-0">
+
+    <div id="state-loading" class="flex-1 flex items-center justify-center">
+      <p class="text-sm text-muted">Loading…</p>
+    </div>
+
+    <div id="state-not-found" class="hidden flex-1 flex items-center justify-center p-6 text-center">
+      <p class="text-sm text-muted">This topic doesn't exist, or you don't have access to it.</p>
+    </div>
+
+    <div id="chat-body" class="hidden flex-1 flex flex-col min-h-0">
+      <p id="retention-note" class="hidden text-center text-[11px] text-muted bg-white border-b border-hairline px-4 py-1.5 shrink-0">
+        Hidden after 48h — retained for moderation review.
+      </p>
+
+      <!-- Closed/archived state — messages are not fetched at all for a
+           non-RSAMDIO viewer once the topic is no longer live; there's
+           nothing to be "empty" here, access itself has ended. -->
+      <div id="state-archived" class="hidden flex-1 flex items-center justify-center p-6 text-center">
+        <p class="text-sm text-muted max-w-xs">This topic has closed. Messages are retained for moderation review only.</p>
+      </div>
+
+      <div id="message-list" class="hidden flex-1 overflow-y-auto px-4 py-4 space-y-3">
+        <p id="empty-state" class="hidden text-sm text-muted text-center py-8">No messages yet — say hello.</p>
+      </div>
+
+      <form id="composer-form" class="hidden border-t border-hairline bg-white p-3 shrink-0">
+        <div id="composer-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-1.5 mb-2"></div>
+        <div class="flex items-end gap-2">
+          <textarea id="composer-text" rows="1" maxlength="2000" placeholder="Message this topic…"
+            class="flex-1 resize-none px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm"></textarea>
+          <button type="submit" id="composer-send-btn"
+            class="bg-primary hover:bg-primary-dark text-white font-semibold px-4 py-2.5 rounded-xl transition disabled:opacity-50 shrink-0">
+            Send
+          </button>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script type="module">
+    import { requireActiveUser, initFirebase, callFn, formatTimestamp, formatCountdown } from './js/auth-guard.js';
+    import {
+      doc, onSnapshot, collection, query, where, orderBy
+    } from "https://www.gstatic.com/firebasejs/10.14.0/firebase-firestore.js";
+
+    const { db } = initFirebase();
+    const topicId = new URLSearchParams(window.location.search).get('topic');
+    let currentUid = null;
+    let iAmRsamdio = false;
+    let countdownTimer = null;
+    let topicExpiresAtMs = null;
+    let topicStatus = null;
+    let wasLive = null; // null = unknown yet, true/false = last applied state
+    let unsubMessages = null;
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s ?? '';
+      return div.innerHTML;
+    }
+
+    function show(id) {
+      ['state-loading', 'state-not-found', 'chat-body'].forEach(s => document.getElementById(s).classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    if (!topicId) {
+      show('state-not-found');
+    } else {
+      requireActiveUser().then((profile) => {
+        currentUid = profile.uid;
+        iAmRsamdio = profile.role === 'rsamdio';
+        document.getElementById('nav-photo').src = profile.photoURL || '';
+        watchTopic();
+      });
+    }
+
+    function watchTopic() {
+      onSnapshot(
+        doc(db, 'topics', topicId),
+        (snap) => {
+          if (!snap.exists()) { show('state-not-found'); return; }
+          const topic = snap.data();
+          document.getElementById('topic-title').textContent = topic.title;
+          topicExpiresAtMs = topic.expiresAt ? topic.expiresAt.toDate().getTime() : null;
+          topicStatus = topic.status;
+
+          applyLiveState();
+          if (!countdownTimer) countdownTimer = setInterval(applyLiveState, 1000);
+          show('chat-body');
+        },
+        () => show('state-not-found')
+      );
+    }
+
+    // Re-derives live/expired from the actual clock every second (not just
+    // when a new topic snapshot arrives) — this is what closes the gap
+    // between a topic's real 48h expiry instant and the next scheduled
+    // sweep (which can run up to 5 minutes later). The composer and the
+    // message subscription both react to this immediately, independent of
+    // server-side cleanup timing.
+    function applyLiveState() {
+      const isLive = topicStatus === 'live' && topicExpiresAtMs != null && topicExpiresAtMs > Date.now();
+
+      const el = document.getElementById('topic-countdown');
+      el.textContent = topicExpiresAtMs == null
+        ? ''
+        : (isLive ? formatCountdown(topicExpiresAtMs - Date.now()) + ' left' : 'Expired');
+
+      document.getElementById('retention-note').classList.toggle('hidden', !isLive);
+      document.getElementById('composer-form').classList.toggle('hidden', !isLive);
+
+      if (isLive === wasLive) return; // avoid resubscribing every tick once settled
+      wasLive = isLive;
+
+      if (isLive) {
+        document.getElementById('state-archived').classList.add('hidden');
+        document.getElementById('message-list').classList.remove('hidden');
+        if (!unsubMessages) unsubMessages = watchLiveMessages();
+      } else if (iAmRsamdio) {
+        // RSAMDIO keeps full access, but only through the audited
+        // getArchivedMessages call — never a direct rules-based read.
+        if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+        document.getElementById('state-archived').classList.add('hidden');
+        document.getElementById('message-list').classList.remove('hidden');
+        loadArchivedMessages();
+      } else {
+        if (unsubMessages) { unsubMessages(); unsubMessages = null; }
+        document.getElementById('message-list').classList.add('hidden');
+        document.getElementById('state-archived').classList.remove('hidden');
+      }
+    }
+
+    function renderMessages(messages) {
+      const list = document.getElementById('message-list');
+      const wasAtBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+      const emptyState = document.getElementById('empty-state');
+
+      if (messages.length === 0) {
+        list.innerHTML = '';
+        list.appendChild(emptyState);
+        emptyState.classList.remove('hidden');
+        return;
+      }
+
+      list.innerHTML = messages.map((m) => {
+        const isMe = m.authorUid === currentUid;
+        return `
+        <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+          <div class="max-w-[80%] ${isMe ? 'bg-primary text-white' : 'bg-white text-ink border border-hairline'} rounded-2xl px-4 py-2.5">
+            ${!isMe ? `
+            <div class="flex items-center gap-1.5 mb-0.5">
+              <span class="text-xs font-bold">${escapeHtml(m.authorDisplayName)}</span>
+              ${m.authorDistrictName ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-surface text-muted font-semibold">${escapeHtml(m.authorDistrictName)}</span>` : ''}
+            </div>` : ''}
+            <p class="text-sm whitespace-pre-wrap break-words">${escapeHtml(m.text)}</p>
+            <p class="text-[10px] mt-1 ${isMe ? 'text-white/70' : 'text-muted'}">${m.createdAt ? formatTimestamp(m.createdAt) : 'Sending…'}</p>
+          </div>
+        </div>`;
+      }).join('');
+
+      if (wasAtBottom) list.scrollTop = list.scrollHeight;
+    }
+
+    function watchLiveMessages() {
+      return onSnapshot(
+        query(
+          collection(db, 'messages'),
+          where('topicId', '==', topicId),
+          where('status', '==', 'visible'),
+          orderBy('createdAt', 'asc')
+        ),
+        (snap) => renderMessages(snap.docs.map((d) => d.data())),
+        () => {} // topic flipped non-live mid-listen; applyLiveState() on the next topic tick takes over
+      );
+    }
+
+    async function loadArchivedMessages() {
+      const list = document.getElementById('message-list');
+      list.innerHTML = '<p class="text-sm text-muted text-center py-8">Loading archive…</p>';
+      try {
+        const { messages } = await callFn('getArchivedMessages', { topicId });
+        // authorUid isn't returned by the archive endpoint (kept minimal —
+        // this is an audit-trail view, not a live chat), so no "isMe" bubble
+        // styling here; every row renders as a plain incoming message.
+        renderMessages(messages.map((m) => ({ ...m, authorUid: null })));
+      } catch (err) {
+        list.innerHTML = `<p class="text-sm text-red-600 text-center py-8">${escapeHtml(err.message || 'Could not load archive.')}</p>`;
+      }
+    }
+
+    // Auto-grow the composer textarea up to a few lines.
+    const textarea = document.getElementById('composer-text');
+    textarea.addEventListener('input', () => {
+      textarea.style.height = 'auto';
+      textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+    });
+
+    document.getElementById('composer-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = textarea.value.trim();
+      if (!text) return;
+      const btn = document.getElementById('composer-send-btn');
+      const errorBox = document.getElementById('composer-error');
+      errorBox.classList.add('hidden');
+      btn.disabled = true;
+      try {
+        await callFn('postMessage', { topicId, text });
+        textarea.value = '';
+        textarea.style.height = 'auto';
+      } catch (err) {
+        // Inline blocked/rate-limited feedback, text left in place so the
+        // user can edit and resend rather than losing what they typed.
+        errorBox.textContent = err.message || 'Could not send — please try again.';
+        errorBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+    textarea.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById('composer-form').requestSubmit();
+      }
+    });
+  </script>
+</body>
+</html>
