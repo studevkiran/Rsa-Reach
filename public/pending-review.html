@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Account status — RSA Reach</title>
+  <link rel="icon" type="image/png" href="img/favicon.png"/>
+  <link rel="stylesheet" href="css/tailwind.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #FDF6FA; }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center px-4 py-10">
+
+  <div class="w-full max-w-md text-center">
+    <img src="img/rsamdio.webp" alt="RSAMDIO" class="h-10 w-auto mx-auto mb-6" />
+
+    <div id="state-loading" class="hidden">
+      <p class="text-sm text-muted">Loading…</p>
+    </div>
+
+    <div id="state-pending" class="hidden bg-white rounded-2xl shadow-xl shadow-primary/10 border border-hairline p-6 sm:p-8">
+      <div class="w-14 h-14 rounded-full bg-pink-50 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-7 h-7 text-primary" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+        </svg>
+      </div>
+      <h1 class="text-xl font-extrabold text-ink mb-2">Your request is under review</h1>
+      <p class="text-sm text-body">Your District Admin has been notified and will approve or reject your request soon. This page will let you in automatically once you're approved — check back, or just try signing in again later.</p>
+    </div>
+
+    <div id="state-rejected" class="hidden bg-white rounded-2xl shadow-xl shadow-primary/10 border border-hairline p-6 sm:p-8">
+      <div class="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-7 h-7 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+        </svg>
+      </div>
+      <h1 class="text-xl font-extrabold text-ink mb-2">Your request wasn't approved</h1>
+      <p class="text-sm text-body mb-1">Your access request wasn't approved.</p>
+      <p class="text-xs text-muted">Contact your District Admin if you think this is a mistake — they can reconsider your request.</p>
+    </div>
+
+    <div id="state-suspended" class="hidden bg-white rounded-2xl shadow-xl shadow-primary/10 border border-hairline p-6 sm:p-8">
+      <div class="w-14 h-14 rounded-full bg-red-50 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-7 h-7 text-red-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+        </svg>
+      </div>
+      <h1 class="text-xl font-extrabold text-ink mb-2">Your account is suspended</h1>
+      <p class="text-sm text-body mb-5">This usually follows repeated moderation violations.</p>
+      <p class="text-xs text-muted">Contact your District Admin if you believe this is a mistake.</p>
+    </div>
+
+    <!-- Catch-all: a profile that doesn't match any known status. The
+         profiles.status column is DB-enforced to one of pending/active/
+         rejected/suspended, so this is unreachable in normal operation —
+         kept only as a defensive fallback for an unexpected fetch error. -->
+    <div id="state-unknown" class="hidden bg-white rounded-2xl shadow-xl shadow-primary/10 border border-hairline p-6 sm:p-8">
+      <div class="w-14 h-14 rounded-full bg-amber-50 flex items-center justify-center mx-auto mb-4">
+        <svg class="w-7 h-7 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+        </svg>
+      </div>
+      <h1 class="text-xl font-extrabold text-ink mb-2">We couldn't read your account status</h1>
+      <p class="text-sm text-body mb-5">Something went wrong loading your profile. Try again in a moment.</p>
+      <button id="retry-btn" class="inline-block bg-primary hover:bg-primary-dark text-white font-semibold px-5 py-2.5 rounded-xl transition text-sm">
+        Try again
+      </button>
+    </div>
+
+    <button id="signout-btn" class="text-xs text-muted hover:text-primary mt-6">Sign out</button>
+  </div>
+
+  <script src="js/env.js" onerror="console.warn('public/js/env.js missing — copy env.example.js and fill in your project values.')"></script>
+  <script type="module">
+    import { supabase, signOutAndRedirect, routeForRole, classifyStatus } from './js/auth-guard.js';
+
+    const STATES = ['state-loading', 'state-pending', 'state-rejected', 'state-suspended', 'state-unknown'];
+    function show(id) {
+      STATES.forEach(s => document.getElementById(s).classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function applyProfile(profile) {
+      if (!profile) { show('state-unknown'); return; }
+      const state = classifyStatus(profile.status);
+      if (state === 'active') { window.location.href = routeForRole(profile.role); return; }
+      show('state-' + state); // 'pending' | 'rejected' | 'suspended' | 'unknown'
+    }
+
+    let session = null;
+
+    async function loadAndWatch() {
+      show('state-loading');
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('status, role')
+        .eq('id', session.user.id)
+        .maybeSingle();
+
+      if (error) { show('state-unknown'); return; }
+      if (!profile) { window.location.href = 'request-access.html'; return; }
+      applyProfile(profile);
+
+      // Live listener: if a District Admin approves while this tab is
+      // open, it moves straight into the app with no manual refresh needed.
+      supabase
+        .channel(`own-profile-${session.user.id}`)
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${session.user.id}` },
+          (payload) => applyProfile(payload.new)
+        )
+        .subscribe();
+    }
+
+    supabase.auth.onAuthStateChange((_event, s) => {
+      if (!s) { window.location.href = 'index.html'; return; }
+      if (session) return; // already watching this session
+      session = s;
+      loadAndWatch();
+    });
+
+    document.getElementById('retry-btn').addEventListener('click', loadAndWatch);
+    document.getElementById('signout-btn').addEventListener('click', signOutAndRedirect);
+  </script>
+</body>
+</html>
