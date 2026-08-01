@@ -1,79 +1,395 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Live Chat · RSA Reach</title>
-  <meta name="description" content="The current live topic on RSA Reach." />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/base.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chat — RSA Reach</title>
+  <link rel="icon" type="image/png" href="img/favicon.png"/>
+  <link rel="stylesheet" href="css/tailwind.css">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <style>
+    html, body { height: 100%; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background: #F5F1F3; }
+    .mrz { font-family: 'Space Mono', monospace; }
+    #message-list { scroll-behavior: smooth; }
+  </style>
 </head>
-<body>
-  <div class="chat-page">
-    <div class="chat-topbar">
-      <div class="brand">
-        <div class="brand__mark" aria-hidden="true">R</div>
-        <div class="brand__name">RSA Reach</div>
+<body class="min-h-screen flex flex-col">
+
+  <nav class="bg-white border-b border-hairline px-4 sm:px-6 py-3 flex items-center justify-between relative z-20 shrink-0">
+    <div class="flex items-center gap-2 min-w-0">
+      <a href="topics.html" aria-label="Back to topics"
+        class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-surface transition shrink-0">
+        <svg class="w-4 h-4 text-body" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+        </svg>
+      </a>
+      <div class="min-w-0">
+        <p id="topic-title" class="font-bold text-ink truncate leading-tight">Loading…</p>
+        <p id="topic-countdown" class="mrz text-[11px] text-primary font-bold leading-tight"></p>
       </div>
-      <button type="button" class="link" id="btn-signout">Sign out</button>
+    </div>
+    <img id="nav-photo" class="w-8 h-8 rounded-full shrink-0" alt="" />
+  </nav>
+
+  <main class="flex-1 flex flex-col max-w-2xl w-full mx-auto min-h-0">
+
+    <div id="state-loading" class="flex-1 flex items-center justify-center">
+      <p class="text-sm text-muted">Loading…</p>
     </div>
 
-    <!-- LOADING -->
-    <section id="view-loading" class="chat-center">
-      <div class="spinner spinner-standalone" role="status" aria-label="Loading"></div>
-      <p>Loading the current topic…</p>
-    </section>
+    <div id="state-not-found" class="hidden flex-1 flex items-center justify-center p-6 text-center">
+      <p class="text-sm text-muted">This topic doesn't exist, or you don't have access to it.</p>
+    </div>
 
-    <!-- ERROR -->
-    <section id="view-error" class="chat-center" hidden>
-      <p id="error-detail" style="color: var(--color-danger); font-weight: 600;">
-        We couldn't reach RSA Reach. Check your connection and try again.
+    <!-- No ?topic= given and there's no live topic platform-wide right
+         now — the post-login landing case (SPEC.md POST-LOGIN LANDING
+         SCREEN), distinct from state-not-found's "you asked for a
+         specific topic that isn't there". -->
+    <div id="state-empty" class="hidden flex-1 flex items-center justify-center p-6 text-center">
+      <p class="text-sm text-muted max-w-xs">No live topic right now. When a District Admin or RSAMDIO approves the next one, it'll show up here automatically.</p>
+    </div>
+
+    <div id="chat-body" class="hidden flex-1 flex flex-col min-h-0">
+      <p id="retention-note" class="hidden text-center text-[11px] text-muted bg-white border-b border-hairline px-4 py-1.5 shrink-0">
+        Hidden after 48h — retained for moderation review.
       </p>
-      <button type="button" class="btn btn-primary" id="btn-retry">Try again</button>
-    </section>
 
-    <!-- EMPTY: no live topic -->
-    <section id="view-empty" class="chat-center" hidden>
-      <p>No live topic right now.<br />When a district admin or RSAMDIO approves the next one, it'll show up here automatically.</p>
-    </section>
-
-    <!-- CHAT -->
-    <div id="view-chat" hidden style="display: contents;">
-      <header class="chat-header">
-        <h1 id="topic-title"></h1>
-        <div class="chat-countdown" id="chat-countdown"></div>
-      </header>
-
-      <main class="chat-feed" id="chat-feed" aria-live="polite"></main>
-
-      <div class="chat-expired-strip" id="expired-strip" hidden>
-        <span>This topic has ended.</span>
-        <button type="button" id="btn-check-new">Check for a new topic</button>
+      <!-- Closed/archived state for a non-RSAMDIO viewer once the topic
+           is no longer live — RLS makes messages genuinely unreadable to
+           anyone but the original requester and RSAMDIO once expired, so
+           there's nothing to be "empty" here, access itself has ended. -->
+      <div id="state-archived" class="hidden flex-1 flex items-center justify-center p-6 text-center">
+        <p class="text-sm text-muted max-w-xs">This topic has closed. Messages are retained for moderation review only.</p>
       </div>
 
-      <div class="chat-banner-row">
-        <div class="banner banner-error" id="composer-error" hidden></div>
+      <div id="message-list" class="hidden flex-1 overflow-y-auto px-4 py-4 space-y-3">
+        <p id="empty-state" class="hidden text-sm text-muted text-center py-8">No messages yet — say hello.</p>
       </div>
 
-      <form class="chat-composer" id="chat-composer">
-        <div class="composer-row">
-          <input
-            type="text"
-            id="composer-input"
-            placeholder="Message the topic…"
-            maxlength="2000"
-            autocomplete="off"
-            aria-label="Message"
-          />
-          <button type="submit" class="btn btn-primary composer-send" id="composer-send">Send</button>
+      <form id="composer-form" class="hidden border-t border-hairline bg-white p-3 shrink-0">
+        <div id="composer-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-1.5 mb-2"></div>
+        <div class="flex items-end gap-2">
+          <textarea id="composer-text" rows="1" maxlength="2000" placeholder="Message this topic…"
+            class="flex-1 resize-none px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm"></textarea>
+          <button type="submit" id="composer-send-btn"
+            class="bg-primary hover:bg-primary-dark text-white font-semibold px-4 py-2.5 rounded-xl transition disabled:opacity-50 shrink-0">
+            Send
+          </button>
         </div>
       </form>
     </div>
-  </div>
+  </main>
 
   <script src="js/env.js" onerror="console.warn('public/js/env.js missing — copy env.example.js and fill in your project values.')"></script>
-  <script type="module" src="js/live-chat.js"></script>
+  <script type="module">
+    import { supabase, requireActiveUser, formatCountdown, googleProfileFromSession } from './js/auth-guard.js';
+
+    const explicitTopicId = new URLSearchParams(window.location.search).get('topic');
+    let myUid = null;
+    let iAmRsamdio = false;
+    let countdownTimer = null;
+    let currentTopic = null; // {id, title, status, expires_at, requested_by}
+    let wasLive = null; // null = unknown yet, true/false = last applied state
+    let messagesChannel = null;
+    let topicsWatchChannel = null; // only used in auto-pick (no ?topic=) mode
+    let senderNames = new Map(); // sender_id -> {display_name, district_name}
+    let renderedMessageIds = new Set();
+
+    function escapeHtml(s) {
+      const div = document.createElement('div');
+      div.textContent = s ?? '';
+      return div.innerHTML;
+    }
+
+    function show(id) {
+      ['state-loading', 'state-not-found', 'state-empty', 'chat-body'].forEach(s => document.getElementById(s).classList.add('hidden'));
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    requireActiveUser().then((profile) => {
+      myUid = profile.id;
+      iAmRsamdio = profile.role === 'rsamdio';
+      document.getElementById('nav-photo').src = googleProfileFromSession(profile.session).photoURL;
+
+      if (explicitTopicId) {
+        mountExplicitTopic(explicitTopicId);
+      } else {
+        subscribeToTopicChanges();
+        refreshCurrentTopic();
+      }
+    });
+
+    // =====================================================================
+    // Topic selection: either a specific ?topic=<id> (from topics.html),
+    // or — the post-login landing case — auto-pick "the" current live
+    // topic. The schema doesn't enforce single-live-topic exclusivity
+    // (see SPEC.md open questions), so the auto-pick is a deterministic
+    // choice, and once something is mounted we stick with it until it
+    // locally expires rather than swapping the screen out from under an
+    // actively-reading user.
+    // =====================================================================
+    async function mountExplicitTopic(topicId) {
+      show('state-loading');
+      const { data: topic, error } = await supabase
+        .from('topics')
+        .select('id, title, status, expires_at, requested_by')
+        .eq('id', topicId)
+        .maybeSingle();
+
+      if (error || !topic) { show('state-not-found'); return; }
+      mountTopic(topic);
+    }
+
+    async function fetchDeterministicLiveTopic() {
+      const { data, error } = await supabase
+        .from('topics')
+        .select('id, title, status, expires_at, requested_by')
+        .eq('status', 'live')
+        .gt('expires_at', new Date().toISOString())
+        .order('approved_at', { ascending: false, nullsFirst: false })
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    }
+
+    async function refreshCurrentTopic() {
+      if (currentTopic && wasLive) return; // stick with what's showing
+      try {
+        const picked = await fetchDeterministicLiveTopic();
+        if (!picked) {
+          if (!currentTopic) show('state-empty');
+          return; // else: currentTopic is frozen non-live — applyLiveState already reflects that
+        }
+        if (currentTopic && currentTopic.id === picked.id) return;
+        mountTopic(picked);
+      } catch (err) {
+        if (!currentTopic) show('state-not-found');
+      }
+    }
+
+    function subscribeToTopicChanges() {
+      topicsWatchChannel = supabase
+        .channel('topics-watch')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'topics' }, () => {
+          refreshCurrentTopic();
+        })
+        .subscribe();
+    }
+
+    function mountTopic(topic) {
+      currentTopic = topic;
+      wasLive = null; // force applyLiveState to (re)apply visibility below
+      renderedMessageIds = new Set();
+      senderNames = new Map();
+      document.getElementById('topic-title').textContent = topic.title;
+      show('chat-body');
+      applyLiveState();
+      if (!countdownTimer) countdownTimer = setInterval(applyLiveState, 1000);
+    }
+
+    // Re-derives live/expired from the actual clock every second (not just
+    // when a topic row changes) — this is what closes the gap between a
+    // topic's real 48h expiry instant and the next scheduled housekeeping
+    // sweep (pg_cron, up to 10 minutes later). The composer and message
+    // subscription both react to this immediately.
+    function applyLiveState() {
+      const isLive = currentTopic.status === 'live'
+        && currentTopic.expires_at != null
+        && new Date(currentTopic.expires_at).getTime() > Date.now();
+
+      const el = document.getElementById('topic-countdown');
+      el.textContent = currentTopic.expires_at == null
+        ? ''
+        : (isLive ? formatCountdown(new Date(currentTopic.expires_at).getTime() - Date.now()) + ' left' : 'Expired');
+
+      document.getElementById('retention-note').classList.toggle('hidden', !isLive);
+      document.getElementById('composer-form').classList.toggle('hidden', !isLive);
+
+      if (isLive === wasLive) return; // avoid resubscribing every tick once settled
+      wasLive = isLive;
+
+      if (isLive) {
+        document.getElementById('state-archived').classList.add('hidden');
+        document.getElementById('message-list').classList.remove('hidden');
+        loadInitialMessages();
+        if (!messagesChannel) subscribeToMessages(currentTopic.id);
+      } else if (iAmRsamdio) {
+        // RSAMDIO keeps reading via the same RLS-permitted query — no
+        // separate audited path exists yet for this (SPEC.md requires
+        // logging every RSAMDIO read of expired content; not yet
+        // implemented anywhere in this schema — flagged, not invented here).
+        if (messagesChannel) { supabase.removeChannel(messagesChannel); messagesChannel = null; }
+        document.getElementById('state-archived').classList.add('hidden');
+        document.getElementById('message-list').classList.remove('hidden');
+        loadInitialMessages();
+      } else {
+        if (messagesChannel) { supabase.removeChannel(messagesChannel); messagesChannel = null; }
+        document.getElementById('message-list').classList.add('hidden');
+        document.getElementById('state-archived').classList.remove('hidden');
+      }
+
+      // A topic just went non-live — if we're in auto-pick mode, look for
+      // its replacement right away (a pure time-based expiry never
+      // produces a DB row change, so the topics-watch channel alone
+      // wouldn't tell us).
+      if (!isLive && !explicitTopicId) refreshCurrentTopic();
+    }
+
+    // =====================================================================
+    // Messages
+    // =====================================================================
+    async function ensureSenderNames(topicId) {
+      const { data, error } = await supabase.rpc('get_topic_senders', { p_topic_id: topicId });
+      if (error) return;
+      senderNames = new Map((data || []).map((s) => [s.id, s]));
+    }
+
+    function buildEmptyStateEl() {
+      const p = document.createElement('p');
+      p.id = 'empty-state';
+      p.className = 'text-sm text-muted text-center py-8';
+      p.textContent = 'No messages yet — say hello.';
+      return p;
+    }
+
+    async function loadInitialMessages() {
+      const list = document.getElementById('message-list');
+      renderedMessageIds = new Set();
+
+      const [messagesResult] = await Promise.all([
+        supabase
+          .from('messages')
+          .select('id, sender_id, body, created_at')
+          .eq('topic_id', currentTopic.id)
+          .order('created_at', { ascending: true })
+          .limit(200),
+        ensureSenderNames(currentTopic.id),
+      ]);
+
+      if (messagesResult.error) {
+        list.innerHTML = `<p class="text-sm text-red-600 text-center py-8">${escapeHtml(messagesResult.error.message)}</p>`;
+        return;
+      }
+      renderMessages(messagesResult.data || []);
+    }
+
+    function renderMessages(messages) {
+      const list = document.getElementById('message-list');
+      list.innerHTML = '';
+
+      if (messages.length === 0) {
+        list.appendChild(buildEmptyStateEl());
+        return;
+      }
+
+      for (const m of messages) {
+        renderedMessageIds.add(m.id);
+        list.appendChild(buildMessageEl(m));
+      }
+      list.scrollTop = list.scrollHeight;
+    }
+
+    // Called both from the sender's own optimistic post and the Realtime
+    // echo every subscriber (including the sender) receives for the same
+    // row — renderedMessageIds dedupes so a message never appears twice
+    // regardless of which path renders it first.
+    function appendMessage(m) {
+      if (renderedMessageIds.has(m.id)) return;
+      renderedMessageIds.add(m.id);
+      const list = document.getElementById('message-list');
+      const emptyState = document.getElementById('empty-state');
+      if (emptyState) emptyState.remove();
+      const wasAtBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+      list.appendChild(buildMessageEl(m));
+      if (wasAtBottom) list.scrollTop = list.scrollHeight;
+    }
+
+    function buildMessageEl(m) {
+      const isMe = m.sender_id === myUid;
+      const sender = senderNames.get(m.sender_id);
+      const wrap = document.createElement('div');
+      wrap.className = `flex ${isMe ? 'justify-end' : 'justify-start'}`;
+      wrap.innerHTML = `
+        <div class="max-w-[80%] ${isMe ? 'bg-primary text-white' : 'bg-white text-ink border border-hairline'} rounded-2xl px-4 py-2.5">
+          ${!isMe ? `
+          <div class="flex items-center gap-1.5 mb-0.5">
+            <span class="text-xs font-bold">${escapeHtml(sender?.display_name || 'Member')}</span>
+            ${sender?.district_name ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-surface text-muted font-semibold">${escapeHtml(sender.district_name)}</span>` : ''}
+          </div>` : ''}
+          <p class="text-sm whitespace-pre-wrap break-words">${escapeHtml(m.body)}</p>
+          <p class="text-[10px] mt-1 ${isMe ? 'text-white/70' : 'text-muted'}">${new Date(m.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}</p>
+        </div>`;
+      return wrap;
+    }
+
+    function subscribeToMessages(topicId) {
+      messagesChannel = supabase
+        .channel(`messages-${topicId}`)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'messages', filter: `topic_id=eq.${topicId}` },
+          async (payload) => {
+            if (!senderNames.has(payload.new.sender_id)) await ensureSenderNames(topicId);
+            appendMessage(payload.new);
+          }
+        )
+        .subscribe();
+    }
+
+    // =====================================================================
+    // Composer
+    // =====================================================================
+    const textarea = document.getElementById('composer-text');
+    textarea.addEventListener('input', () => {
+      textarea.style.height = 'auto';
+      textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+    });
+    textarea.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById('composer-form').requestSubmit();
+      }
+    });
+
+    document.getElementById('composer-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = textarea.value.trim();
+      if (!text || !currentTopic) return;
+      const btn = document.getElementById('composer-send-btn');
+      const errorBox = document.getElementById('composer-error');
+      errorBox.classList.add('hidden');
+      btn.disabled = true;
+      try {
+        const { data, error } = await supabase.rpc('post_message', {
+          p_topic_id: currentTopic.id,
+          p_body: text,
+        });
+        if (error) throw error;
+
+        const result = Array.isArray(data) ? data[0] : data;
+        if (!result || !result.ok) {
+          const reason = result?.reason;
+          errorBox.textContent =
+            reason === 'rate_limited' ? "You're posting too quickly. Wait a moment and try again."
+            : reason === 'blocked_content' ? 'That message was blocked by moderation.'
+            : 'Could not send — please try again.';
+          errorBox.classList.remove('hidden');
+          return;
+        }
+
+        appendMessage({ id: result.message_id, sender_id: myUid, body: text, created_at: new Date().toISOString() });
+        textarea.value = '';
+        textarea.style.height = 'auto';
+      } catch (err) {
+        errorBox.textContent = err.message || 'Could not send — please try again.';
+        errorBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>
