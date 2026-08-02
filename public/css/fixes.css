@@ -1,0 +1,23 @@
+/* Shared small fixes layered on top of css/tailwind.css, loaded on every
+ * page. Kept separate from that file since it's a compiled Tailwind
+ * build output, not meant to be hand-edited.
+ */
+
+/* Mobile viewport scrolling: prevent horizontal scroll/bounce.
+ *
+ * A blanket `overflow: hidden` on html/body plus a fixed-height,
+ * internally-scrolling `main` was considered and deliberately NOT used
+ * here. That pattern only works when nav+main are composed as a flex
+ * column filling the viewport (live-chat.html already does exactly
+ * that, correctly, for the one screen that needs an app-shell feel).
+ * Every other page here is a plain document — nav sits above main as a
+ * regular sibling, not inside a flex shell — so trapping body's own
+ * scroll would push nav and/or the bottom of main's content past the
+ * viewport with no way to reach it. Normal document scroll is correct
+ * for those pages; only the horizontal axis needed fixing.
+ */
+html, body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+}
