@@ -37,11 +37,12 @@
 
       <div class="grid grid-cols-2 gap-3">
         <div>
-          <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5">Prefix <span class="text-muted font-normal normal-case">(optional)</span></label>
+          <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5">Prefix <span id="prefix-optional-label" class="text-muted font-normal normal-case">(optional)</span></label>
           <button type="button" id="prefix-select-btn"
             class="w-full px-4 py-2.5 border border-hairline rounded-xl text-sm text-left bg-white hover:border-primary transition truncate">
             <span id="prefix-selected-label" class="text-muted">Select prefix</span>
           </button>
+          <p id="prefix-error" class="hidden text-xs text-red-600 mt-1">Required for an RSAMDIO request.</p>
         </div>
         <div>
           <label class="block text-xs font-bold uppercase tracking-wide text-muted mb-1.5" for="fullName">Full name</label>
@@ -173,12 +174,33 @@
     document.getElementById('prefix-modal-close').addEventListener('click', () => {
       document.getElementById('prefix-modal').classList.add('hidden');
       updatePrefixButtonLabel();
+      updatePrefixRequirement();
     });
     document.getElementById('prefix-modal-done').addEventListener('click', () => {
       document.getElementById('prefix-modal').classList.add('hidden');
       updatePrefixButtonLabel();
+      updatePrefixRequirement();
     });
     updatePrefixButtonLabel();
+
+    // ---------- Conditional prefix requirement ----------
+    // A club of "RSAMDIO" (case-insensitive) — someone requesting access to
+    // work with/for RSAMDIO directly rather than a specific district club —
+    // makes prefix a required field, matching full name. This is purely a
+    // self-reported signal for the RSAMDIO console to notice and prioritize
+    // the request (see rsamdio-console.html); it grants no elevated access
+    // by itself — approval and any role promotion stay fully manual.
+    function clubRequiresPrefix() {
+      return /rsamdio/i.test(document.getElementById('club').value.trim());
+    }
+    function updatePrefixRequirement() {
+      const required = clubRequiresPrefix();
+      document.getElementById('prefix-optional-label').textContent = required ? '' : '(optional)';
+      if (!required || selectedPrefixes.size > 0) {
+        document.getElementById('prefix-error').classList.add('hidden');
+      }
+    }
+    document.getElementById('club').addEventListener('input', updatePrefixRequirement);
 
     // ---------- Districts dropdown ----------
     async function loadDistricts() {
@@ -241,9 +263,17 @@
 
     document.getElementById('request-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const btn = document.getElementById('submit-btn');
       const errorBox = document.getElementById('form-error');
       errorBox.classList.add('hidden');
+
+      if (clubRequiresPrefix() && selectedPrefixes.size === 0) {
+        document.getElementById('prefix-error').classList.remove('hidden');
+        document.getElementById('prefix-select-btn').scrollIntoView({ block: 'center', behavior: 'smooth' });
+        return;
+      }
+      document.getElementById('prefix-error').classList.add('hidden');
+
+      const btn = document.getElementById('submit-btn');
       btn.textContent = 'Submitting…'; btn.disabled = true;
       try {
         const { error } = await supabase.from('profiles').insert({

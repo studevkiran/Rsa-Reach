@@ -284,10 +284,20 @@
         if (error) { list.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(error.message)}</p>`; }
         else {
           pendingCounts.users = data.length; refreshApprovalsBadge();
-          list.innerHTML = data.length === 0 ? '<p class="text-sm text-muted">No pending requests.</p>' : data.map((u) => `
-            <div class="bg-white rounded-xl border border-hairline p-3">
+          // RSAMDIO-club requests first (self-reported signal only — see
+          // request-access.html; grants nothing by itself, just surfaces
+          // these for RSAMDIO to notice and hand-approve/promote sooner).
+          // Array.prototype.sort is stable, so created_at order is kept
+          // within each group.
+          const isRsamdioClub = (u) => /rsamdio/i.test(u.club || '');
+          const sorted = [...data].sort((a, b) => Number(isRsamdioClub(b)) - Number(isRsamdioClub(a)));
+          list.innerHTML = sorted.length === 0 ? '<p class="text-sm text-muted">No pending requests.</p>' : sorted.map((u) => `
+            <div class="bg-white rounded-xl border border-hairline p-3 ${isRsamdioClub(u) ? 'ring-1 ring-primary' : ''}">
               <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-ink truncate">${escapeHtml([(u.prefixes || []).join(' '), u.display_name].filter(Boolean).join(' '))}</p>
+                <div class="flex items-center gap-1.5">
+                  <p class="text-sm font-semibold text-ink truncate">${escapeHtml([(u.prefixes || []).join(' '), u.display_name].filter(Boolean).join(' '))}</p>
+                  ${isRsamdioClub(u) ? '<span class="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-primary text-white shrink-0">RSAMDIO</span>' : ''}
+                </div>
                 <p class="text-[11px] text-muted truncate">${escapeHtml(u.email)} · ${escapeHtml(u.districts?.name || '')}</p>
                 <p class="text-[11px] text-muted">Requested ${formatTimestamp(u.created_at)}</p>
               </div>
