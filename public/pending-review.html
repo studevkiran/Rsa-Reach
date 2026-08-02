@@ -31,7 +31,7 @@
         </svg>
       </div>
       <h1 class="text-xl font-extrabold text-ink mb-2">Your request is under review</h1>
-      <p class="text-sm text-body">Your District Admin has been notified and will approve or reject your request soon. This page will let you in automatically once you're approved — check back, or just try signing in again later.</p>
+      <p class="text-sm text-body" id="pending-message"></p>
     </div>
 
     <div id="state-rejected" class="hidden bg-white rounded-2xl shadow-xl shadow-primary/10 border border-hairline p-6 sm:p-8">
@@ -42,7 +42,7 @@
       </div>
       <h1 class="text-xl font-extrabold text-ink mb-2">Your request wasn't approved</h1>
       <p class="text-sm text-body mb-1">Your access request wasn't approved.</p>
-      <p class="text-xs text-muted">Contact your District Admin if you think this is a mistake — they can reconsider your request.</p>
+      <p class="text-xs text-muted" id="rejected-message"></p>
     </div>
 
     <div id="state-suspended" class="hidden bg-white rounded-2xl shadow-xl shadow-primary/10 border border-hairline p-6 sm:p-8">
@@ -53,7 +53,11 @@
       </div>
       <h1 class="text-xl font-extrabold text-ink mb-2">Your account is suspended</h1>
       <p class="text-sm text-body mb-5">This usually follows repeated moderation violations.</p>
-      <p class="text-xs text-muted">Contact your District Admin if you believe this is a mistake.</p>
+      <!-- Always RSAMDIO, not conditional on club: District Admins have no
+           suspend/reactivate/clear-violation capability at all (see
+           00000000000018_moderation_log.sql's clear_violation()) — only
+           RSAMDIO can act on a suspended account, regardless of district. -->
+      <p class="text-xs text-muted">Contact RSAMDIO if you believe this is a mistake.</p>
     </div>
 
     <!-- Catch-all: a profile that doesn't match any known status. The
@@ -86,10 +90,31 @@
       document.getElementById(id).classList.remove('hidden');
     }
 
+    // Matches the same self-reported "club contains rsamdio" signal used
+    // in request-access.html (prefix requirement) and rsamdio-console.html
+    // (sort-to-top + badge) — RSAMDIO still sees every pending request
+    // regardless, but this tells the requester who to actually expect a
+    // decision from, instead of always naming their District Admin even
+    // when they flagged themselves for RSAMDIO directly.
+    function isRsamdioRequest(profile) {
+      return /rsamdio/i.test(profile.club || '');
+    }
+
     function applyProfile(profile) {
       if (!profile) { show('state-unknown'); return; }
       const state = classifyStatus(profile.status);
       if (state === 'active') { window.location.href = routeForRole(profile.role); return; }
+
+      if (state === 'pending') {
+        document.getElementById('pending-message').textContent = isRsamdioRequest(profile)
+          ? "Your request has been submitted to RSAMDIO and will be reviewed shortly. This page will let you in automatically once you're approved — check back, or just try signing in again later."
+          : "Your District Admin has been notified and will approve or reject your request soon. This page will let you in automatically once you're approved — check back, or just try signing in again later.";
+      } else if (state === 'rejected') {
+        document.getElementById('rejected-message').textContent = isRsamdioRequest(profile)
+          ? 'Contact RSAMDIO if you think this is a mistake — they can reconsider your request.'
+          : 'Contact your District Admin if you think this is a mistake — they can reconsider your request.';
+      }
+
       show('state-' + state); // 'pending' | 'rejected' | 'suspended' | 'unknown'
     }
 
@@ -99,7 +124,7 @@
       show('state-loading');
       const { data: profile, error } = await supabase
         .from('profiles')
-        .select('status, role')
+        .select('status, role, club')
         .eq('id', session.user.id)
         .maybeSingle();
 
