@@ -20,4 +20,19 @@ html, body {
   margin: 0;
   padding: 0;
   overflow-x: hidden;
+  /* Kills iOS Safari's elastic rubber-band bounce at the top/bottom of
+   * the page (and Chrome's overscroll-triggered pull-to-refresh chaining)
+   * without trapping scroll. A hard `overflow: hidden` + `position: fixed`
+   * on html/body, with scrolling only re-enabled inside a `main` element,
+   * was tried and reverted: index.html, request-access.html, and
+   * pending-review.html have no <main>/.page-content/[role="main"]
+   * element at all (they're plain centered layouts), so under that rule
+   * html/body become fully unscrollable with nothing to receive the
+   * "scroll inside" treatment — any content taller than one viewport
+   * (realistic on index.html's hero and on request-access.html's form
+   * once the prefix modal / district select / an error banner stack up)
+   * becomes permanently unreachable. overscroll-behavior addresses the
+   * actual bounce complaint directly, with no such risk.
+   */
+  overscroll-behavior-y: none;
 }
