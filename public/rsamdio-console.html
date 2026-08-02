@@ -7,152 +7,261 @@
   <link rel="icon" type="image/png" href="img/favicon.png"/>
   <link rel="stylesheet" href="css/tailwind.css">
   <link rel="stylesheet" href="css/fixes.css">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
 
   <script src="/config.js"></script>
 
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; background: #F5F1F3; }
+    .mrz { font-family: 'Space Mono', monospace; }
     .tab-badge { min-width: 18px; }
+
+    /* ===== Admin dashboard shell =====
+     * tailwind.css here is a purged static build (only what the original
+     * design-reference pages used) — it has no sidebar/drawer utilities
+     * to lean on, so this shell is hand-written plain CSS. Everything
+     * inside each view still reuses the proven Tailwind utility classes
+     * already used throughout this file (bg-white, text-ink, rounded-xl,
+     * border-hairline, etc.) for content styling.
+     */
+    .admin-topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 16px; background: #fff; border-bottom: 1px solid #ECD9E3;
+      position: sticky; top: 0; z-index: 30;
+    }
+    .admin-topbar-brand { display: flex; align-items: center; gap: 8px; font-weight: 800; color: #1E293B; }
+    .admin-topbar-brand img { height: 24px; width: auto; }
+    #sidebar-toggle {
+      background: none; border: none; padding: 6px; cursor: pointer; color: #1E293B;
+      display: flex; align-items: center; justify-content: center;
+    }
+
+    .admin-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 35; }
+
+    .admin-shell { display: flex; min-height: 100vh; align-items: flex-start; }
+
+    .admin-sidebar {
+      position: fixed; top: 0; bottom: 0; left: 0; width: 260px;
+      background: #fff; border-right: 1px solid #ECD9E3;
+      transform: translateX(-100%); transition: transform .2s ease;
+      z-index: 40; display: flex; flex-direction: column; padding: 18px 14px;
+      overflow-y: auto;
+    }
+    .admin-sidebar.open { transform: translateX(0); }
+
+    .admin-sidebar-header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding: 0 8px; }
+    .admin-sidebar-header img { height: 26px; width: auto; }
+    .admin-sidebar-header span { font-weight: 800; color: #1E293B; font-size: 14px; }
+
+    .admin-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+    .admin-nav-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 600;
+      color: #8A7883; background: none; border: none; text-align: left; cursor: pointer; width: 100%;
+    }
+    .admin-nav-item:hover { background: #F3ECEE; color: #1E293B; }
+    .admin-nav-item.active { background: #FDF2F8; color: #D41367; }
+    .admin-nav-item .nav-badge {
+      font-size: 10px; font-weight: 700; background: #D41367; color: #fff;
+      border-radius: 999px; padding: 1px 7px; min-width: 16px; text-align: center;
+    }
+    .admin-nav-item:not(.active) .nav-badge.zero { display: none; }
+
+    .admin-sidebar-footer { border-top: 1px solid #ECD9E3; padding-top: 12px; margin-top: 8px; display: flex; align-items: center; gap: 10px; }
+    .admin-sidebar-footer img { width: 32px; height: 32px; border-radius: 999px; flex-shrink: 0; background: #F3ECEE; }
+
+    .admin-main { flex: 1; min-width: 0; padding: 20px 16px 48px; max-width: 1000px; }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 24px; }
+    .stat-tile { background: #fff; border: 1px solid #ECD9E3; border-radius: 14px; padding: 16px; }
+    .stat-tile .stat-value { font-family: 'Space Mono', monospace; font-size: 26px; font-weight: 700; color: #D41367; line-height: 1; }
+    .stat-tile .stat-label { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #8A7883; font-weight: 700; margin-top: 6px; }
+
+    .drill-num {
+      background: none; border: none; padding: 0; font: inherit;
+      font-family: 'Space Mono', monospace; font-weight: 700; color: #D41367;
+      text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+    }
+    .drill-num:hover { color: #AE0F55; }
+
+    @media (min-width: 900px) {
+      .admin-topbar { display: none; }
+      .admin-sidebar { position: static; transform: none; }
+      .admin-backdrop { display: none !important; }
+      .admin-shell { align-items: stretch; }
+      .stat-grid { grid-template-columns: repeat(4, 1fr); }
+    }
   </style>
 </head>
 <body class="min-h-screen">
 
-  <nav class="bg-white border-b border-hairline px-4 sm:px-6 py-3 flex items-center justify-between relative z-20">
-    <div class="flex items-center gap-2 min-w-0">
-      <img src="img/rsamdio.webp" class="h-6 w-auto shrink-0" alt="" />
-      <span class="font-bold text-ink truncate">RSAMDIO Console</span>
-    </div>
-    <div class="relative shrink-0">
-      <button id="account-btn" class="flex items-center gap-2">
-        <img id="nav-photo" class="w-8 h-8 rounded-full" alt="" />
-      </button>
-      <div id="account-menu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl border border-hairline shadow-xl py-1 text-sm z-30">
-        <a href="live-chat.html" class="block px-4 py-2 hover:bg-surface text-ink">My Live Chat</a>
-        <button id="signout-btn" class="w-full text-left px-4 py-2 hover:bg-surface text-body border-t border-hairline mt-1">Sign out</button>
+  <div class="admin-topbar">
+    <button id="sidebar-toggle" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div class="admin-topbar-brand"><img src="img/rsamdio.webp" alt="" /> RSAMDIO Console</div>
+    <span style="width:22px"></span>
+  </div>
+  <div id="sidebar-backdrop" class="admin-backdrop hidden"></div>
+
+  <div class="admin-shell">
+    <aside id="sidebar" class="admin-sidebar">
+      <div class="admin-sidebar-header"><img src="img/rsamdio.webp" alt="" /> <span>RSAMDIO Console</span></div>
+      <nav class="admin-nav">
+        <button data-view="dashboard" class="admin-nav-item active">Dashboard</button>
+        <button data-view="requests" class="admin-nav-item">District Requests <span id="badge-requests" class="nav-badge zero">0</span></button>
+        <button data-view="suspended" class="admin-nav-item">Suspended <span id="badge-suspended" class="nav-badge zero">0</span></button>
+        <button data-view="denylist" class="admin-nav-item">Denylist</button>
+        <button data-view="audit" class="admin-nav-item">Audit Log</button>
+      </nav>
+      <div class="admin-sidebar-footer">
+        <img id="nav-photo" alt="" />
+        <button id="signout-btn" class="text-xs font-semibold text-muted hover:text-primary">Sign out</button>
       </div>
-    </div>
-  </nav>
+    </aside>
 
-  <main class="max-w-3xl mx-auto px-4 py-6 sm:py-8">
+    <main class="admin-main">
 
-    <div class="flex gap-2 mb-6 overflow-x-auto pb-1">
-      <button data-tab="approvals" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold bg-primary text-white flex items-center gap-1.5">
-        Approvals <span id="badge-approvals" class="tab-badge hidden text-[10px] bg-white/25 rounded-full px-1.5 py-0.5"></span>
-      </button>
-      <button data-tab="districts" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white">Districts</button>
-      <button data-tab="admins" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white">Admins</button>
-      <button data-tab="members" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white">Members</button>
-      <button data-tab="suspended" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white flex items-center gap-1.5">
-        Suspended <span id="badge-suspended" class="tab-badge hidden text-[10px] bg-primary/10 text-primary rounded-full px-1.5 py-0.5"></span>
-      </button>
-      <button data-tab="denylist" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white">Denylist</button>
-      <button data-tab="audit" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white">Audit log</button>
-    </div>
+      <!-- ===== Dashboard ===== -->
+      <div id="view-dashboard" class="admin-view">
+        <h1 class="text-xl font-bold text-ink mb-4">Dashboard</h1>
+        <div class="stat-grid">
+          <div class="stat-tile"><p class="stat-value" id="stat-districts">–</p><p class="stat-label">Districts</p></div>
+          <div class="stat-tile"><p class="stat-value" id="stat-pending">–</p><p class="stat-label">Pending requests</p></div>
+          <div class="stat-tile"><p class="stat-value" id="stat-suspended">–</p><p class="stat-label">Suspended</p></div>
+          <div class="stat-tile"><p class="stat-value" id="stat-members">–</p><p class="stat-label">Total members</p></div>
+        </div>
 
-    <!-- ===== Approvals (global, any district) ===== -->
-    <div id="tab-approvals">
-      <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Pending users</h2>
-      <div id="approvals-users-list" class="space-y-2 mb-6"><p class="text-sm text-muted">Loading…</p></div>
-      <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Pending profile edits</h2>
-      <div id="approvals-edits-list" class="space-y-2 mb-6"><p class="text-sm text-muted">Loading…</p></div>
-      <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Pending topics</h2>
-      <div id="approvals-topics-list" class="space-y-2 mb-6"><p class="text-sm text-muted">Loading…</p></div>
-      <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Moderation log</h2>
-      <p class="text-xs text-muted -mt-1 mb-2">What the denylist filter has automatically blocked, platform-wide. Informational only — see Members to clear a false-positive suspension.</p>
-      <div id="approvals-moderation-list" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
-    </div>
-
-    <!-- ===== Districts ===== -->
-    <div id="tab-districts" class="hidden">
-      <form id="new-district-form" class="flex gap-2 mb-4">
-        <input id="new-district-name" type="text" required maxlength="200" placeholder="New district name"
-          class="flex-1 px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm" />
-        <button type="submit" class="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-2 rounded-xl transition">Create</button>
-      </form>
-      <div id="districts-list" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
-    </div>
-
-    <!-- ===== Admins ===== -->
-    <div id="tab-admins" class="hidden">
-      <div class="bg-white rounded-2xl border border-hairline p-4 mb-6">
-        <p class="text-xs font-bold uppercase tracking-wide text-muted mb-2">Promote an existing member</p>
-        <div id="assign-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-1.5 mb-2"></div>
-        <div id="assign-success" class="hidden text-xs text-primary bg-pink-50 border border-pink-100 rounded-lg px-3 py-1.5 mb-2"></div>
-        <div class="flex flex-col sm:flex-row gap-2">
-          <input id="assign-email" type="email" required placeholder="user@example.com"
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-sm font-bold uppercase tracking-wide text-muted">Districts</h2>
+        </div>
+        <form id="new-district-form" class="flex gap-2 mb-4">
+          <input id="new-district-name" type="text" required maxlength="200" placeholder="New district name"
             class="flex-1 px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm" />
-          <select id="assign-role" class="px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm bg-white">
-            <option value="district_admin">District Admin</option>
-            <option value="rsamdio">RSAMDIO</option>
-          </select>
-          <select id="assign-district" class="px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm bg-white">
-            <option value="">Select district…</option>
-          </select>
-          <button id="assign-btn" class="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-2 rounded-xl transition shrink-0">Add</button>
-        </div>
-        <p class="text-[11px] text-muted mt-2">Only works for an email that has already signed in with Google at least once — there's no pre-invitation step. If they haven't signed in yet, ask them to visit the site first.</p>
-      </div>
-      <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Current District Admins</h2>
-      <div id="admins-list" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
-    </div>
+          <button type="submit" class="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-2 rounded-xl transition shrink-0">Create</button>
+        </form>
 
-    <!-- ===== Members ===== -->
-    <div id="tab-members" class="hidden">
-      <input id="members-search" type="text" placeholder="Filter by name or email…"
-        class="w-full px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm mb-4" />
-      <div id="members-list" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
-      <p id="members-truncated-note" class="hidden text-[11px] text-muted mt-2">Showing the first 200 members — narrow your search to find someone outside that set.</p>
-    </div>
-
-    <!-- ===== Suspended ===== -->
-    <div id="tab-suspended" class="hidden">
-      <p class="text-xs text-muted mb-3">Suspended users platform-wide, with their violation count. Clearing violations reactivates the account if it was auto-suspended.</p>
-      <div id="suspended-list" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
-    </div>
-
-    <!-- ===== Denylist ===== -->
-    <div id="tab-denylist" class="hidden">
-      <div class="bg-white rounded-2xl border border-hairline p-4 mb-6">
-        <p class="text-xs font-bold uppercase tracking-wide text-muted mb-2">Moderation settings</p>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-muted mb-1">Auto-suspend after</label>
-            <input id="cfg-threshold" type="number" min="1" class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-muted mb-1">Msgs / min</label>
-            <input id="cfg-msg-rate" type="number" min="1" class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
-          </div>
-          <div>
-            <label class="block text-[10px] font-bold uppercase text-muted mb-1">Archive purge (days)</label>
-            <input id="cfg-purge-days" type="number" min="1" class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
+        <div class="bg-white rounded-2xl border border-hairline overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm" style="min-width: 480px;">
+              <thead>
+                <tr class="text-left text-[11px] uppercase tracking-wide text-muted border-b border-hairline">
+                  <th class="px-4 py-2.5 font-bold">District</th>
+                  <th class="px-4 py-2.5 font-bold">Members</th>
+                  <th class="px-4 py-2.5 font-bold">Pending</th>
+                  <th class="px-4 py-2.5 font-bold">Admin</th>
+                  <th class="px-4 py-2.5 font-bold"></th>
+                </tr>
+              </thead>
+              <tbody id="districts-table-body">
+                <tr><td class="px-4 py-3 text-muted" colspan="5">Loading…</td></tr>
+              </tbody>
+            </table>
           </div>
         </div>
-        <p class="text-[11px] text-muted mt-2">Expired-topic content (and its moderation log) is hard-deleted this many days after the topic closes.</p>
-        <button id="cfg-save-btn" class="mt-3 bg-primary hover:bg-primary-dark text-white text-xs font-semibold px-4 py-2 rounded-xl transition">Save settings</button>
       </div>
 
-      <form id="new-term-form" class="bg-white rounded-2xl border border-hairline p-4 mb-6 space-y-3">
-        <p class="text-xs font-bold uppercase tracking-wide text-muted">Add denylist entry</p>
-        <div class="grid grid-cols-3 gap-2">
-          <input id="term-text" type="text" required maxlength="100" placeholder="Term or phrase" class="col-span-3 sm:col-span-2 px-3 py-2 rounded-lg border border-hairline text-sm" />
-          <select id="term-language" class="px-3 py-2 rounded-lg border border-hairline text-sm bg-white">
-            <option value="en">English</option>
-            <option value="kn">Kannada (incl. transliterated)</option>
-            <option value="hi">Hindi (incl. transliterated)</option>
-          </select>
-        </div>
-        <button type="submit" class="bg-primary hover:bg-primary-dark text-white text-xs font-semibold px-4 py-2 rounded-xl transition">Add term</button>
-      </form>
-      <div id="denylist-list" class="space-y-1.5"><p class="text-sm text-muted">Loading…</p></div>
-    </div>
+      <!-- ===== District detail (drill-down, not a sidebar item) ===== -->
+      <div id="view-district-detail" class="admin-view hidden">
+        <button id="district-detail-back" class="text-xs font-semibold text-muted hover:text-primary mb-3">← Back to Dashboard</button>
+        <h1 id="district-detail-name" class="text-xl font-bold text-ink mb-4"></h1>
 
-    <!-- ===== Audit log ===== -->
-    <div id="tab-audit" class="hidden">
-      <div id="audit-list" class="space-y-1.5"><p class="text-sm text-muted">Loading…</p></div>
-    </div>
-  </main>
+        <h2 id="district-detail-pending-heading" class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Pending requests</h2>
+        <div id="district-detail-pending-list" class="space-y-2 mb-6"><p class="text-sm text-muted">Loading…</p></div>
+
+        <h2 id="district-detail-members-heading" class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Members</h2>
+        <div id="district-detail-members-list" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
+      </div>
+
+      <!-- ===== District Requests (global) ===== -->
+      <div id="view-requests" class="admin-view hidden">
+        <h1 class="text-xl font-bold text-ink mb-4">District Requests</h1>
+
+        <div class="bg-white rounded-2xl border border-hairline p-4 mb-6">
+          <p class="text-xs font-bold uppercase tracking-wide text-muted mb-2">Promote an existing member</p>
+          <div id="assign-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-1.5 mb-2"></div>
+          <div id="assign-success" class="hidden text-xs text-primary bg-pink-50 border border-pink-100 rounded-lg px-3 py-1.5 mb-2"></div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="assign-email" type="email" required placeholder="user@example.com"
+              class="flex-1 px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm" />
+            <select id="assign-role" class="px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm bg-white">
+              <option value="district_admin">District Admin</option>
+              <option value="rsamdio">RSAMDIO</option>
+            </select>
+            <select id="assign-district" class="px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm bg-white">
+              <option value="">Select district…</option>
+            </select>
+            <button id="assign-btn" class="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-2 rounded-xl transition shrink-0">Add</button>
+          </div>
+          <p class="text-[11px] text-muted mt-2">Only works for an email that has already signed in with Google at least once — there's no pre-invitation step.</p>
+        </div>
+
+        <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Pending users</h2>
+        <div id="approvals-users-list" class="space-y-2 mb-6"><p class="text-sm text-muted">Loading…</p></div>
+        <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Pending profile edits</h2>
+        <div id="approvals-edits-list" class="space-y-2 mb-6"><p class="text-sm text-muted">Loading…</p></div>
+        <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Pending topics</h2>
+        <div id="approvals-topics-list" class="space-y-2 mb-6"><p class="text-sm text-muted">Loading…</p></div>
+        <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Moderation log</h2>
+        <p class="text-xs text-muted -mt-1 mb-2">What the denylist filter has automatically blocked, platform-wide. Informational only — see Suspended to clear a false-positive.</p>
+        <div id="approvals-moderation-list" class="space-y-2 mb-6"><p class="text-sm text-muted">Loading…</p></div>
+
+        <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Current District Admins</h2>
+        <div id="admins-list" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
+      </div>
+
+      <!-- ===== Suspended ===== -->
+      <div id="view-suspended" class="admin-view hidden">
+        <h1 class="text-xl font-bold text-ink mb-4">Suspended</h1>
+        <p class="text-xs text-muted mb-3">Suspended users platform-wide, with their violation count. Clearing violations reactivates the account if it was auto-suspended.</p>
+        <div id="suspended-list" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
+      </div>
+
+      <!-- ===== Denylist ===== -->
+      <div id="view-denylist" class="admin-view hidden">
+        <h1 class="text-xl font-bold text-ink mb-4">Denylist</h1>
+        <div class="bg-white rounded-2xl border border-hairline p-4 mb-6">
+          <p class="text-xs font-bold uppercase tracking-wide text-muted mb-2">Moderation settings</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-muted mb-1">Auto-suspend after</label>
+              <input id="cfg-threshold" type="number" min="1" class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-muted mb-1">Msgs / min</label>
+              <input id="cfg-msg-rate" type="number" min="1" class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold uppercase text-muted mb-1">Archive purge (days)</label>
+              <input id="cfg-purge-days" type="number" min="1" class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
+            </div>
+          </div>
+          <p class="text-[11px] text-muted mt-2">Expired-topic content (and its moderation log) is hard-deleted this many days after the topic closes.</p>
+          <button id="cfg-save-btn" class="mt-3 bg-primary hover:bg-primary-dark text-white text-xs font-semibold px-4 py-2 rounded-xl transition">Save settings</button>
+        </div>
+
+        <form id="new-term-form" class="bg-white rounded-2xl border border-hairline p-4 mb-6 space-y-3">
+          <p class="text-xs font-bold uppercase tracking-wide text-muted">Add denylist entry</p>
+          <div class="grid grid-cols-3 gap-2">
+            <input id="term-text" type="text" required maxlength="100" placeholder="Term or phrase" class="col-span-3 sm:col-span-2 px-3 py-2 rounded-lg border border-hairline text-sm" />
+            <select id="term-language" class="px-3 py-2 rounded-lg border border-hairline text-sm bg-white">
+              <option value="en">English</option>
+              <option value="kn">Kannada (incl. transliterated)</option>
+              <option value="hi">Hindi (incl. transliterated)</option>
+            </select>
+          </div>
+          <button type="submit" class="bg-primary hover:bg-primary-dark text-white text-xs font-semibold px-4 py-2 rounded-xl transition">Add term</button>
+        </form>
+        <div id="denylist-list" class="space-y-1.5"><p class="text-sm text-muted">Loading…</p></div>
+      </div>
+
+      <!-- ===== Audit log ===== -->
+      <div id="view-audit" class="admin-view hidden">
+        <h1 class="text-xl font-bold text-ink mb-4">Audit Log</h1>
+        <div id="audit-list" class="space-y-1.5"><p class="text-sm text-muted">Loading…</p></div>
+      </div>
+    </main>
+  </div>
 
   <!-- ===== Manage member modal ===== -->
   <div id="manage-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto">
@@ -212,7 +321,7 @@
 
   <script src="js/env.js" onerror="console.warn('public/js/env.js missing — copy env.example.js and fill in your project values.')"></script>
   <script type="module">
-    import { supabase, requireActiveUser, wireAccountMenu, formatTimestamp, googleProfileFromSession } from './js/auth-guard.js';
+    import { supabase, requireActiveUser, formatTimestamp, googleProfileFromSession, signOutAndRedirect } from './js/auth-guard.js';
 
     function escapeHtml(s) {
       const div = document.createElement('div');
@@ -221,8 +330,8 @@
     }
     function setBadge(id, count) {
       const el = document.getElementById(id);
-      if (count > 0) { el.textContent = count; el.classList.remove('hidden'); }
-      else { el.classList.add('hidden'); }
+      el.textContent = count;
+      el.classList.toggle('zero', count === 0);
     }
     async function runAction(btn, fn) {
       btn.disabled = true;
@@ -240,56 +349,183 @@
 
     requireActiveUser({ allowedRoles: ['rsamdio'] }).then((profile) => {
       document.getElementById('nav-photo').src = googleProfileFromSession(profile.session).photoURL;
-      wireAccountMenu();
+      document.getElementById('signout-btn').addEventListener('click', signOutAndRedirect);
+      wireSidebar();
+      loadDashboard();
       watchApprovals();
-      loadDistricts();
       loadAdmins();
-      loadMembers();
       loadSuspended();
       loadDenylist();
       loadConfig();
       loadAuditLog();
 
       supabase.channel('rsamdio-profiles').on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
-        watchApprovals(); loadDistricts(); loadAdmins(); loadMembers(); loadSuspended();
+        loadDashboard(); watchApprovals(); loadAdmins(); loadSuspended();
+        if (currentDistrictId) loadDistrictDetail(currentDistrictId);
       }).subscribe();
       supabase.channel('rsamdio-topics').on('postgres_changes', { event: '*', schema: 'public', table: 'topics' }, watchApprovals).subscribe();
       supabase.channel('rsamdio-blocked').on('postgres_changes', { event: '*', schema: 'public', table: 'blocked_attempts' }, watchApprovals).subscribe();
-      supabase.channel('rsamdio-districts').on('postgres_changes', { event: '*', schema: 'public', table: 'districts' }, loadDistricts).subscribe();
+      supabase.channel('rsamdio-districts').on('postgres_changes', { event: '*', schema: 'public', table: 'districts' }, loadDashboard).subscribe();
       supabase.channel('rsamdio-denylist').on('postgres_changes', { event: '*', schema: 'public', table: 'denylist' }, loadDenylist).subscribe();
       supabase.channel('rsamdio-audit').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'audit_log' }, loadAuditLog).subscribe();
     });
 
-    function setTab(tab) {
-      ['approvals', 'districts', 'admins', 'members', 'suspended', 'denylist', 'audit'].forEach((t) => {
-        document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
-        const btn = document.querySelector(`[data-tab="${t}"]`);
-        btn.classList.toggle('bg-primary', t === tab);
-        btn.classList.toggle('text-white', t === tab);
-        btn.classList.toggle('text-muted', t !== tab);
-      });
-    }
-    document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => setTab(btn.dataset.tab)));
+    // ===== Sidebar / view switching =====
+    let currentDistrictId = null;
 
-    // ===== Approvals (unscoped — any district) =====
+    function wireSidebar() {
+      document.getElementById('sidebar-toggle').addEventListener('click', () => {
+        document.getElementById('sidebar').classList.add('open');
+        document.getElementById('sidebar-backdrop').classList.remove('hidden');
+      });
+      document.getElementById('sidebar-backdrop').addEventListener('click', closeMobileSidebar);
+      document.querySelectorAll('.admin-nav-item').forEach((btn) => btn.addEventListener('click', () => setView(btn.dataset.view)));
+      document.getElementById('district-detail-back').addEventListener('click', () => setView('dashboard'));
+    }
+    function closeMobileSidebar() {
+      document.getElementById('sidebar').classList.remove('open');
+      document.getElementById('sidebar-backdrop').classList.add('hidden');
+    }
+
+    function setView(view) {
+      document.querySelectorAll('.admin-view').forEach((el) => el.classList.add('hidden'));
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+      document.querySelectorAll('.admin-nav-item').forEach((btn) => btn.classList.toggle('active', btn.dataset.view === view));
+      if (view !== 'district-detail') currentDistrictId = null;
+      closeMobileSidebar();
+      window.scrollTo(0, 0);
+    }
+
+    // ===== Dashboard =====
+    let districtsCache = [];
+    async function loadDashboard() {
+      const [{ data: districts }, { data: allProfiles }] = await Promise.all([
+        supabase.from('districts').select('id, name').order('name', { ascending: true }),
+        supabase.from('profiles').select('district_id, status, role, email'),
+      ]);
+      districtsCache = districts || [];
+      const profiles = allProfiles || [];
+
+      document.getElementById('stat-districts').textContent = districtsCache.length;
+      document.getElementById('stat-pending').textContent = profiles.filter((p) => p.status === 'pending').length;
+      document.getElementById('stat-suspended').textContent = profiles.filter((p) => p.status === 'suspended').length;
+      document.getElementById('stat-members').textContent = profiles.filter((p) => p.status === 'active').length;
+
+      const memberCounts = new Map(), pendingCounts = new Map(), adminEmails = new Map();
+      for (const p of profiles) {
+        if (!p.district_id) continue;
+        if (p.status === 'active') memberCounts.set(p.district_id, (memberCounts.get(p.district_id) || 0) + 1);
+        if (p.status === 'pending') pendingCounts.set(p.district_id, (pendingCounts.get(p.district_id) || 0) + 1);
+        if (p.role === 'district_admin') {
+          const list = adminEmails.get(p.district_id) || [];
+          list.push(p.email);
+          adminEmails.set(p.district_id, list);
+        }
+      }
+
+      const tbody = document.getElementById('districts-table-body');
+      tbody.innerHTML = districtsCache.length === 0
+        ? '<tr><td class="px-4 py-3 text-muted" colspan="5">No districts yet — create one above.</td></tr>'
+        : districtsCache.map((d) => `
+          <tr class="border-b border-hairline last:border-0">
+            <td class="px-4 py-2.5 font-semibold text-ink">${escapeHtml(d.name)}</td>
+            <td class="px-4 py-2.5"><button data-id="${d.id}" data-focus="members" class="drill-num drill-members">${memberCounts.get(d.id) || 0}</button></td>
+            <td class="px-4 py-2.5"><button data-id="${d.id}" data-focus="pending" class="drill-num drill-pending">${pendingCounts.get(d.id) || 0}</button></td>
+            <td class="px-4 py-2.5 text-muted text-xs">${escapeHtml((adminEmails.get(d.id) || []).join(', ') || '—')}</td>
+            <td class="px-4 py-2.5 text-right"><button data-id="${d.id}" data-name="${escapeHtml(d.name)}" class="edit-district-btn text-xs font-semibold text-primary hover:text-primary-dark">Edit</button></td>
+          </tr>`).join('');
+
+      tbody.querySelectorAll('.drill-num').forEach((btn) => btn.addEventListener('click', () => {
+        currentDistrictId = btn.dataset.id;
+        setView('district-detail');
+        loadDistrictDetail(btn.dataset.id, btn.dataset.focus);
+      }));
+      tbody.querySelectorAll('.edit-district-btn').forEach((btn) => btn.addEventListener('click', () => openEditDistrictModal(btn.dataset.id, btn.dataset.name)));
+
+      populateDistrictSelect();
+    }
+
+    document.getElementById('new-district-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('new-district-name');
+      const name = input.value.trim();
+      if (!name) return;
+      try {
+        const { error } = await supabase.from('districts').insert({ name });
+        if (error) throw error;
+        input.value = '';
+      } catch (err) {
+        alert(err.message || 'Could not create district.');
+      }
+    });
+
+    // ===== District detail (drill-down) =====
+    async function loadDistrictDetail(districtId, focus) {
+      const district = districtsCache.find((d) => d.id === districtId);
+      document.getElementById('district-detail-name').textContent = district ? district.name : '';
+
+      const [{ data: pending, error: pendingError }, { data: members, error: membersError }] = await Promise.all([
+        supabase.from('profiles').select('id, display_name, email, club, prefixes, created_at').eq('district_id', districtId).eq('status', 'pending').order('created_at', { ascending: true }),
+        supabase.from('profiles').select('id, display_name, email, violation_count').eq('district_id', districtId).eq('status', 'active').order('display_name', { ascending: true }),
+      ]);
+
+      const pendingList = document.getElementById('district-detail-pending-list');
+      if (pendingError) { pendingList.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(pendingError.message)}</p>`; }
+      else {
+        pendingList.innerHTML = pending.length === 0 ? '<p class="text-sm text-muted">No pending requests.</p>' : pending.map((u) => `
+          <div class="bg-white rounded-2xl border border-hairline p-4">
+            <p class="font-semibold text-ink truncate">${escapeHtml([(u.prefixes || []).join(' '), u.display_name].filter(Boolean).join(' '))}</p>
+            <p class="text-xs text-muted truncate">${escapeHtml(u.email)} · ${escapeHtml(u.club || '')}</p>
+            <p class="text-[11px] text-muted mt-1">Requested ${formatTimestamp(u.created_at)}</p>
+            <div class="flex gap-2 mt-3">
+              <button data-uid="${u.id}" class="approve-user-btn flex-1 bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2 rounded-xl transition">Approve</button>
+              <button data-uid="${u.id}" class="reject-user-btn flex-1 bg-surface hover:bg-hairline text-ink text-sm font-semibold py-2 rounded-xl transition">Reject</button>
+            </div>
+          </div>`).join('');
+        pendingList.querySelectorAll('.approve-user-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
+          const { data: result, error } = await supabase.rpc('approve_access_request', { p_profile_id: btn.dataset.uid });
+          if (error) throw error;
+          if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not approve.');
+        })));
+        pendingList.querySelectorAll('.reject-user-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
+          const { data: result, error } = await supabase.rpc('reject_access_request', { p_profile_id: btn.dataset.uid });
+          if (error) throw error;
+          if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not reject.');
+        })));
+      }
+
+      const membersList = document.getElementById('district-detail-members-list');
+      if (membersError) { membersList.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(membersError.message)}</p>`; }
+      else {
+        districtMembersCache = members || [];
+        membersList.innerHTML = districtMembersCache.length === 0 ? '<p class="text-sm text-muted">No active members yet.</p>' : districtMembersCache.map((u) => `
+          <button data-uid="${u.id}" class="manage-member-btn w-full text-left bg-white rounded-xl border border-hairline p-3 flex items-center gap-3 hover:border-primary transition">
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-semibold text-ink truncate">${escapeHtml(u.display_name || u.email)}</p>
+              <p class="text-[11px] text-muted truncate">${escapeHtml(u.email)} · ${u.violation_count || 0} violation${u.violation_count === 1 ? '' : 's'}</p>
+            </div>
+          </button>`).join('');
+        membersList.querySelectorAll('.manage-member-btn').forEach((btn) => btn.addEventListener('click', () => openManageModal(btn.dataset.uid, districtMembersCache, districtId)));
+      }
+
+      if (focus === 'members') document.getElementById('district-detail-members-heading').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      else document.getElementById('district-detail-pending-heading').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    let districtMembersCache = [];
+
+    // ===== District Requests (global approvals + admins) =====
     let pendingCounts = { users: 0, edits: 0, topics: 0 };
-    function refreshApprovalsBadge() {
-      setBadge('badge-approvals', pendingCounts.users + pendingCounts.edits + pendingCounts.topics);
+    function refreshRequestsBadge() {
+      setBadge('badge-requests', pendingCounts.users + pendingCounts.edits + pendingCounts.topics);
     }
 
     async function watchApprovals() {
-      // Pending users
       {
         const { data, error } = await supabase.from('profiles').select('id, display_name, email, club, prefixes, created_at, districts(name)').eq('status', 'pending').order('created_at', { ascending: true });
         const list = document.getElementById('approvals-users-list');
         if (error) { list.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(error.message)}</p>`; }
         else {
-          pendingCounts.users = data.length; refreshApprovalsBadge();
-          // RSAMDIO-club requests first (self-reported signal only — see
-          // request-access.html; grants nothing by itself, just surfaces
-          // these for RSAMDIO to notice and hand-approve/promote sooner).
-          // Array.prototype.sort is stable, so created_at order is kept
-          // within each group.
+          pendingCounts.users = data.length; refreshRequestsBadge();
           const isRsamdioClub = (u) => /rsamdio/i.test(u.club || '');
           const sorted = [...data].sort((a, b) => Number(isRsamdioClub(b)) - Number(isRsamdioClub(a)));
           list.innerHTML = sorted.length === 0 ? '<p class="text-sm text-muted">No pending requests.</p>' : sorted.map((u) => `
@@ -319,13 +555,12 @@
           })));
         }
       }
-      // Pending profile edits
       {
         const { data, error } = await supabase.from('profiles').select('id, display_name, club, prefixes, pending_display_name, pending_club, pending_prefixes, pending_submitted_at').not('pending_submitted_at', 'is', null).order('pending_submitted_at', { ascending: true });
         const list = document.getElementById('approvals-edits-list');
         if (error) { list.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(error.message)}</p>`; }
         else {
-          pendingCounts.edits = data.length; refreshApprovalsBadge();
+          pendingCounts.edits = data.length; refreshRequestsBadge();
           list.innerHTML = data.length === 0 ? '<p class="text-sm text-muted">No pending edits.</p>' : data.map((u) => {
             const currentLine = [(u.prefixes || []).join(' '), u.display_name].filter(Boolean).join(' ') + (u.club ? ` · ${u.club}` : '');
             const proposedLine = [(u.pending_prefixes || []).join(' '), u.pending_display_name].filter(Boolean).join(' ') + (u.pending_club ? ` · ${u.pending_club}` : '');
@@ -351,13 +586,12 @@
           })));
         }
       }
-      // Pending topics
       {
         const { data, error } = await supabase.from('topics').select('id, title, description, requester:profiles!topics_requested_by_fkey(display_name)').eq('status', 'pending').order('created_at', { ascending: true });
         const list = document.getElementById('approvals-topics-list');
         if (error) { list.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(error.message)}</p>`; }
         else {
-          pendingCounts.topics = data.length; refreshApprovalsBadge();
+          pendingCounts.topics = data.length; refreshRequestsBadge();
           list.innerHTML = data.length === 0 ? '<p class="text-sm text-muted">No pending topic requests.</p>' : data.map((t) => `
             <div class="bg-white rounded-xl border border-hairline p-3">
               <p class="text-sm font-semibold text-ink">${escapeHtml(t.title)}</p>
@@ -378,7 +612,6 @@
           })));
         }
       }
-      // Moderation log (global, informational)
       {
         const { data, error } = await supabase.from('blocked_attempts').select('id, body, matched_term, created_at, profiles(display_name)').order('created_at', { ascending: false }).limit(50);
         const list = document.getElementById('approvals-moderation-list');
@@ -393,101 +626,6 @@
       }
     }
 
-    // ===== Districts =====
-    let districtsCache = [];
-    async function loadDistricts() {
-      const { data, error } = await supabase.from('districts').select('id, name').order('name', { ascending: true });
-      if (error) return;
-      districtsCache = data;
-
-      const [{ data: activeProfiles }, { data: admins }] = await Promise.all([
-        supabase.from('profiles').select('district_id').eq('status', 'active'),
-        supabase.from('profiles').select('district_id, email').eq('role', 'district_admin'),
-      ]);
-
-      const memberCounts = new Map();
-      (activeProfiles || []).forEach((p) => {
-        if (!p.district_id) return;
-        memberCounts.set(p.district_id, (memberCounts.get(p.district_id) || 0) + 1);
-      });
-      const adminEmails = new Map();
-      (admins || []).forEach((a) => {
-        if (!a.district_id) return;
-        const emails = adminEmails.get(a.district_id) || [];
-        emails.push(a.email);
-        adminEmails.set(a.district_id, emails);
-      });
-
-      const list = document.getElementById('districts-list');
-      list.innerHTML = districtsCache.length === 0 ? '<p class="text-sm text-muted">No districts yet — create one above.</p>' : districtsCache.map((d) => `
-        <div class="bg-white rounded-xl border border-hairline p-3 flex items-center justify-between gap-3">
-          <div class="min-w-0 flex-1">
-            <p class="text-sm font-semibold text-ink truncate">${escapeHtml(d.name)}</p>
-            <p class="text-[11px] text-muted truncate">${memberCounts.get(d.id) || 0} member${memberCounts.get(d.id) === 1 ? '' : 's'} · Admin: ${escapeHtml((adminEmails.get(d.id) || []).join(', ') || '—')}</p>
-          </div>
-          <button data-id="${d.id}" data-name="${escapeHtml(d.name)}" class="edit-district-btn text-xs font-semibold text-primary hover:text-primary-dark shrink-0">Edit</button>
-        </div>`).join('');
-      list.querySelectorAll('.edit-district-btn').forEach((btn) => btn.addEventListener('click', () => openEditDistrictModal(btn.dataset.id, btn.dataset.name)));
-
-      populateDistrictSelect();
-    }
-
-    // ---- Edit district admin modal ----
-    let editDistrictTarget = null;
-    function openEditDistrictModal(districtId, name) {
-      editDistrictTarget = districtId;
-      document.getElementById('edit-district-name').textContent = name;
-      document.getElementById('edit-district-error').classList.add('hidden');
-      document.getElementById('edit-district-email').value = '';
-      document.getElementById('edit-district-modal').classList.remove('hidden');
-    }
-    function closeEditDistrictModal() {
-      document.getElementById('edit-district-modal').classList.add('hidden');
-      editDistrictTarget = null;
-    }
-    document.getElementById('edit-district-modal-close').addEventListener('click', closeEditDistrictModal);
-    document.getElementById('edit-district-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = e.target.querySelector('button[type="submit"]');
-      const errorBox = document.getElementById('edit-district-error');
-      errorBox.classList.add('hidden');
-      btn.disabled = true;
-      try {
-        const email = document.getElementById('edit-district-email').value.trim();
-        const { data: result, error } = await supabase.rpc('assign_district_admin', { p_district_id: editDistrictTarget, p_email: email });
-        if (error) throw error;
-        if (!result?.[0]?.ok) {
-          const reason = result?.[0]?.reason;
-          throw new Error(reason === 'no_account' ? `No account found for ${email} — they need to sign in with Google first.` : (reason || 'Could not assign.'));
-        }
-        closeEditDistrictModal();
-      } catch (err) {
-        errorBox.textContent = err.message || 'Could not assign.';
-        errorBox.classList.remove('hidden');
-      } finally {
-        btn.disabled = false;
-      }
-    });
-    function populateDistrictSelect() {
-      const opts = '<option value="">Select district…</option>' + districtsCache.map((d) => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
-      document.getElementById('assign-district').innerHTML = opts;
-      document.getElementById('manage-district-select').innerHTML = opts;
-    }
-    document.getElementById('new-district-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const input = document.getElementById('new-district-name');
-      const name = input.value.trim();
-      if (!name) return;
-      try {
-        const { error } = await supabase.from('districts').insert({ name });
-        if (error) throw error;
-        input.value = '';
-      } catch (err) {
-        alert(err.message || 'Could not create district.');
-      }
-    });
-
-    // ===== Admins =====
     async function loadAdmins() {
       const { data, error } = await supabase.from('profiles').select('id, display_name, email, districts(name)').eq('role', 'district_admin').order('display_name', { ascending: true });
       const list = document.getElementById('admins-list');
@@ -553,40 +691,60 @@
     document.getElementById('assign-role').addEventListener('change', toggleAssignDistrictVisibility);
     toggleAssignDistrictVisibility();
 
-    // ===== Members (all users, any district) =====
-    let membersCache = [];
+    // ---- Edit district admin modal ----
+    let editDistrictTarget = null;
+    function populateDistrictSelect() {
+      const opts = '<option value="">Select district…</option>' + districtsCache.map((d) => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
+      document.getElementById('assign-district').innerHTML = opts;
+    }
+    function openEditDistrictModal(districtId, name) {
+      editDistrictTarget = districtId;
+      document.getElementById('edit-district-name').textContent = name;
+      document.getElementById('edit-district-error').classList.add('hidden');
+      document.getElementById('edit-district-email').value = '';
+      document.getElementById('edit-district-modal').classList.remove('hidden');
+    }
+    function closeEditDistrictModal() {
+      document.getElementById('edit-district-modal').classList.add('hidden');
+      editDistrictTarget = null;
+    }
+    document.getElementById('edit-district-modal-close').addEventListener('click', closeEditDistrictModal);
+    document.getElementById('edit-district-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const errorBox = document.getElementById('edit-district-error');
+      errorBox.classList.add('hidden');
+      btn.disabled = true;
+      try {
+        const email = document.getElementById('edit-district-email').value.trim();
+        const { data: result, error } = await supabase.rpc('assign_district_admin', { p_district_id: editDistrictTarget, p_email: email });
+        if (error) throw error;
+        if (!result?.[0]?.ok) {
+          const reason = result?.[0]?.reason;
+          throw new Error(reason === 'no_account' ? `No account found for ${email} — they need to sign in with Google first.` : (reason || 'Could not assign.'));
+        }
+        closeEditDistrictModal();
+      } catch (err) {
+        errorBox.textContent = err.message || 'Could not assign.';
+        errorBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // ===== Manage member modal (opened from a district's member list) =====
     const ROLE_BADGE = { rsamdio: 'bg-primary text-white', district_admin: 'bg-pink-50 text-primary', user: 'bg-surface text-muted' };
     const MEMBER_STATUS_BADGE = { active: 'bg-pink-50 text-primary', suspended: 'bg-red-50 text-red-600', pending: 'bg-amber-50 text-amber-700', rejected: 'bg-surface text-muted' };
-
-    async function loadMembers() {
-      const { data, error } = await supabase.from('profiles').select('id, display_name, email, role, status, district_id, violation_count, districts(name)').order('display_name', { ascending: true }).limit(200);
-      if (error) return;
-      membersCache = data;
-      document.getElementById('members-truncated-note').classList.toggle('hidden', data.length < 200);
-      renderMembers();
-    }
-    function renderMembers() {
-      const list = document.getElementById('members-list');
-      const q = document.getElementById('members-search').value.trim().toLowerCase();
-      const rows = q ? membersCache.filter((u) => (u.display_name || '').toLowerCase().includes(q) || (u.email || '').toLowerCase().includes(q)) : membersCache;
-      if (rows.length === 0) { list.innerHTML = '<p class="text-sm text-muted">No members match.</p>'; return; }
-      list.innerHTML = rows.map((u) => `
-        <button data-uid="${u.id}" class="manage-member-btn w-full text-left bg-white rounded-xl border border-hairline p-3 flex items-center gap-3 hover:border-primary transition">
-          <div class="min-w-0 flex-1">
-            <p class="text-sm font-semibold text-ink truncate">${escapeHtml(u.display_name || u.email)}</p>
-            <p class="text-[11px] text-muted truncate">${escapeHtml(u.email)}${u.districts?.name ? ' · ' + escapeHtml(u.districts.name) : ''}</p>
-          </div>
-          <span class="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full shrink-0 ${ROLE_BADGE[u.role] || ''}">${u.role}</span>
-          <span class="text-[10px] font-bold uppercase tracking-wide px-2 py-1 rounded-full shrink-0 ${MEMBER_STATUS_BADGE[u.status] || 'bg-surface text-muted'}">${u.status || 'unknown'}</span>
-        </button>`).join('');
-      list.querySelectorAll('.manage-member-btn').forEach((btn) => btn.addEventListener('click', () => openManageModal(btn.dataset.uid)));
-    }
-    document.getElementById('members-search').addEventListener('input', renderMembers);
-
-    // ---- Manage member modal ----
     let manageTarget = null;
-    function openManageModal(uid) {
-      manageTarget = membersCache.find((u) => u.uid === uid || u.id === uid);
+
+    async function openManageModal(uid, cache, districtId) {
+      let target = (cache || []).find((u) => u.id === uid);
+      if (target && !('role' in target)) {
+        // District-detail's member cache is a lean projection (no role/status) — fetch the full row.
+        const { data } = await supabase.from('profiles').select('id, display_name, email, role, status, district_id, violation_count').eq('id', uid).maybeSingle();
+        target = data;
+      }
+      manageTarget = target;
       if (!manageTarget) return;
 
       document.getElementById('manage-error').classList.add('hidden');
@@ -679,7 +837,7 @@
       if (error) throw error;
     }));
 
-    // ===== Suspended =====
+    // ===== Suspended (global) =====
     async function loadSuspended() {
       const { data, error } = await supabase
         .from('profiles')
