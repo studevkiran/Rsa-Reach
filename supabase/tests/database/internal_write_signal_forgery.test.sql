@@ -14,7 +14,7 @@
 -- Run with: supabase db reset && supabase test db
 
 begin;
-select plan(7);
+select plan(9);
 
 insert into auth.users (id, email) values
   ('d0000000-0000-0000-0000-000000000001', 'forger@test.local'),
@@ -105,6 +105,31 @@ select throws_ok(
      where id = 'd1000000-0000-0000-0000-000000000001' $$,
   'housekeeping_expired may only be changed by the internal housekeeping job',
   'A topic''s own requester cannot flip housekeeping_expired either'
+);
+reset role;
+
+-- =========================================================================
+-- 5) Forging app.internal_write_purpose = 'assign_district_admin' does not
+-- unlock self role/district escalation. That GUC only means anything
+-- inside the current_user = 'postgres' branch — an ordinary authenticated
+-- client can set it to whatever it wants, but can never make
+-- current_user read 'postgres' to go with it, so this must still hit the
+-- same self-branch restriction as any other role/district write attempt.
+-- =========================================================================
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"d0000000-0000-0000-0000-000000000001","role":"authenticated"}';
+
+select is(
+  set_config('app.internal_write_purpose', 'assign_district_admin', true),
+  'assign_district_admin',
+  'An ordinary authenticated client can indeed call set_config() on the (paired-signal) GUC'
+);
+
+select throws_ok(
+  $$ update public.profiles set role = 'district_admin', district_id = 'd0000000-0000-0000-0000-0000000000d1'
+     where id = 'd0000000-0000-0000-0000-000000000001' $$,
+  'You cannot change your own role, status, district, violation count, points, or live profile fields directly — submit a pending edit instead',
+  'Forging the assign_district_admin write-purpose GUC does not unlock self role/district escalation'
 );
 reset role;
 

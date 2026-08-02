@@ -124,7 +124,7 @@
       const list = document.getElementById('users-list');
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, display_name, email, club, prefixes')
+        .select('id, display_name, email, club, prefixes, created_at, districts(name)')
         .eq('district_id', myDistrictId)
         .eq('status', 'pending')
         .order('created_at', { ascending: true });
@@ -136,6 +136,7 @@
         <div class="bg-white rounded-2xl border border-hairline p-4">
           <p class="font-semibold text-ink truncate">${escapeHtml([(u.prefixes || []).join(' '), u.display_name].filter(Boolean).join(' '))}</p>
           <p class="text-xs text-muted truncate">${escapeHtml(u.email)} · ${escapeHtml(u.club || '')}</p>
+          <p class="text-[11px] text-muted mt-1">Requested for ${escapeHtml(u.districts?.name || '')} · ${formatTimestamp(u.created_at)}</p>
           <div class="flex gap-2 mt-3">
             <button data-uid="${u.id}" class="approve-user-btn flex-1 bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2 rounded-xl transition">Approve</button>
             <button data-uid="${u.id}" class="reject-user-btn flex-1 bg-surface hover:bg-hairline text-ink text-sm font-semibold py-2 rounded-xl transition">Reject</button>
@@ -143,12 +144,14 @@
         </div>`).join('');
 
       list.querySelectorAll('.approve-user-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
-        const { error } = await supabase.from('profiles').update({ status: 'active' }).eq('id', btn.dataset.uid);
+        const { data: result, error } = await supabase.rpc('approve_access_request', { p_profile_id: btn.dataset.uid });
         if (error) throw error;
+        if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not approve.');
       })));
       list.querySelectorAll('.reject-user-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
-        const { error } = await supabase.from('profiles').update({ status: 'rejected' }).eq('id', btn.dataset.uid);
+        const { data: result, error } = await supabase.rpc('reject_access_request', { p_profile_id: btn.dataset.uid });
         if (error) throw error;
+        if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not reject.');
       })));
     }
 
@@ -257,10 +260,11 @@
         .from('profiles')
         .select('id, display_name, email, status, violation_count')
         .eq('district_id', myDistrictId)
+        .eq('status', 'active')
         .order('display_name', { ascending: true });
 
       if (error) { list.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(error.message)}</p>`; return; }
-      if (data.length === 0) { list.innerHTML = '<p class="text-sm text-muted">No members yet.</p>'; return; }
+      if (data.length === 0) { list.innerHTML = '<p class="text-sm text-muted">No active members yet.</p>'; return; }
       list.innerHTML = data.map((u) => `
         <div class="bg-white rounded-xl border border-hairline p-3 flex items-center gap-3">
           <div class="min-w-0 flex-1">

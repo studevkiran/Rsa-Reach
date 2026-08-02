@@ -42,6 +42,9 @@
       <button data-tab="districts" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white">Districts</button>
       <button data-tab="admins" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white">Admins</button>
       <button data-tab="members" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white">Members</button>
+      <button data-tab="suspended" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white flex items-center gap-1.5">
+        Suspended <span id="badge-suspended" class="tab-badge hidden text-[10px] bg-primary/10 text-primary rounded-full px-1.5 py-0.5"></span>
+      </button>
       <button data-tab="denylist" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white">Denylist</button>
       <button data-tab="audit" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold text-muted hover:bg-white">Audit log</button>
     </div>
@@ -99,6 +102,12 @@
         class="w-full px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm mb-4" />
       <div id="members-list" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
       <p id="members-truncated-note" class="hidden text-[11px] text-muted mt-2">Showing the first 200 members — narrow your search to find someone outside that set.</p>
+    </div>
+
+    <!-- ===== Suspended ===== -->
+    <div id="tab-suspended" class="hidden">
+      <p class="text-xs text-muted mb-3">Suspended users platform-wide, with their violation count. Clearing violations reactivates the account if it was auto-suspended.</p>
+      <div id="suspended-list" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
     </div>
 
     <!-- ===== Denylist ===== -->
@@ -179,6 +188,27 @@
     </div>
   </div>
 
+  <!-- ===== Edit district admin modal ===== -->
+  <div id="edit-district-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-1">
+        <h3 class="font-bold text-ink text-lg">Change district admin</h3>
+        <button type="button" id="edit-district-modal-close" class="text-muted hover:text-ink text-lg leading-none">✕</button>
+      </div>
+      <p id="edit-district-name" class="text-xs text-muted mb-4"></p>
+      <div id="edit-district-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-1.5 mb-3"></div>
+      <form id="edit-district-form" class="space-y-3">
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-muted mb-1">District Admin email</label>
+          <input id="edit-district-email" type="email" required placeholder="admin@example.com"
+            class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
+        </div>
+        <p class="text-[11px] text-muted">Must already have an account (signed in with Google at least once).</p>
+        <button type="submit" class="w-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2.5 rounded-xl transition">Assign</button>
+      </form>
+    </div>
+  </div>
+
   <script src="js/env.js" onerror="console.warn('public/js/env.js missing — copy env.example.js and fill in your project values.')"></script>
   <script type="module">
     import { supabase, requireActiveUser, wireAccountMenu, formatTimestamp, googleProfileFromSession } from './js/auth-guard.js';
@@ -214,12 +244,13 @@
       loadDistricts();
       loadAdmins();
       loadMembers();
+      loadSuspended();
       loadDenylist();
       loadConfig();
       loadAuditLog();
 
       supabase.channel('rsamdio-profiles').on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, () => {
-        watchApprovals(); loadAdmins(); loadMembers();
+        watchApprovals(); loadDistricts(); loadAdmins(); loadMembers(); loadSuspended();
       }).subscribe();
       supabase.channel('rsamdio-topics').on('postgres_changes', { event: '*', schema: 'public', table: 'topics' }, watchApprovals).subscribe();
       supabase.channel('rsamdio-blocked').on('postgres_changes', { event: '*', schema: 'public', table: 'blocked_attempts' }, watchApprovals).subscribe();
@@ -229,7 +260,7 @@
     });
 
     function setTab(tab) {
-      ['approvals', 'districts', 'admins', 'members', 'denylist', 'audit'].forEach((t) => {
+      ['approvals', 'districts', 'admins', 'members', 'suspended', 'denylist', 'audit'].forEach((t) => {
         document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
         const btn = document.querySelector(`[data-tab="${t}"]`);
         btn.classList.toggle('bg-primary', t === tab);
@@ -248,7 +279,7 @@
     async function watchApprovals() {
       // Pending users
       {
-        const { data, error } = await supabase.from('profiles').select('id, display_name, email, club, prefixes, districts(name)').eq('status', 'pending').order('created_at', { ascending: true });
+        const { data, error } = await supabase.from('profiles').select('id, display_name, email, club, prefixes, created_at, districts(name)').eq('status', 'pending').order('created_at', { ascending: true });
         const list = document.getElementById('approvals-users-list');
         if (error) { list.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(error.message)}</p>`; }
         else {
@@ -258,6 +289,7 @@
               <div class="min-w-0 flex-1">
                 <p class="text-sm font-semibold text-ink truncate">${escapeHtml([(u.prefixes || []).join(' '), u.display_name].filter(Boolean).join(' '))}</p>
                 <p class="text-[11px] text-muted truncate">${escapeHtml(u.email)} · ${escapeHtml(u.districts?.name || '')}</p>
+                <p class="text-[11px] text-muted">Requested ${formatTimestamp(u.created_at)}</p>
               </div>
               <div class="flex gap-3 mt-2">
                 <button data-uid="${u.id}" class="approve-user-btn text-xs font-semibold text-primary hover:text-primary-dark">Approve</button>
@@ -265,12 +297,14 @@
               </div>
             </div>`).join('');
           list.querySelectorAll('.approve-user-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
-            const { error } = await supabase.from('profiles').update({ status: 'active' }).eq('id', btn.dataset.uid);
+            const { data: result, error } = await supabase.rpc('approve_access_request', { p_profile_id: btn.dataset.uid });
             if (error) throw error;
+            if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not approve.');
           })));
           list.querySelectorAll('.reject-user-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
-            const { error } = await supabase.from('profiles').update({ status: 'rejected' }).eq('id', btn.dataset.uid);
+            const { data: result, error } = await supabase.rpc('reject_access_request', { p_profile_id: btn.dataset.uid });
             if (error) throw error;
+            if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not reject.');
           })));
         }
       }
@@ -354,13 +388,75 @@
       const { data, error } = await supabase.from('districts').select('id, name').order('name', { ascending: true });
       if (error) return;
       districtsCache = data;
+
+      const [{ data: activeProfiles }, { data: admins }] = await Promise.all([
+        supabase.from('profiles').select('district_id').eq('status', 'active'),
+        supabase.from('profiles').select('district_id, email').eq('role', 'district_admin'),
+      ]);
+
+      const memberCounts = new Map();
+      (activeProfiles || []).forEach((p) => {
+        if (!p.district_id) return;
+        memberCounts.set(p.district_id, (memberCounts.get(p.district_id) || 0) + 1);
+      });
+      const adminEmails = new Map();
+      (admins || []).forEach((a) => {
+        if (!a.district_id) return;
+        const emails = adminEmails.get(a.district_id) || [];
+        emails.push(a.email);
+        adminEmails.set(a.district_id, emails);
+      });
+
       const list = document.getElementById('districts-list');
       list.innerHTML = districtsCache.length === 0 ? '<p class="text-sm text-muted">No districts yet — create one above.</p>' : districtsCache.map((d) => `
         <div class="bg-white rounded-xl border border-hairline p-3 flex items-center justify-between gap-3">
-          <span class="text-sm font-semibold text-ink truncate">${escapeHtml(d.name)}</span>
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-ink truncate">${escapeHtml(d.name)}</p>
+            <p class="text-[11px] text-muted truncate">${memberCounts.get(d.id) || 0} member${memberCounts.get(d.id) === 1 ? '' : 's'} · Admin: ${escapeHtml((adminEmails.get(d.id) || []).join(', ') || '—')}</p>
+          </div>
+          <button data-id="${d.id}" data-name="${escapeHtml(d.name)}" class="edit-district-btn text-xs font-semibold text-primary hover:text-primary-dark shrink-0">Edit</button>
         </div>`).join('');
+      list.querySelectorAll('.edit-district-btn').forEach((btn) => btn.addEventListener('click', () => openEditDistrictModal(btn.dataset.id, btn.dataset.name)));
+
       populateDistrictSelect();
     }
+
+    // ---- Edit district admin modal ----
+    let editDistrictTarget = null;
+    function openEditDistrictModal(districtId, name) {
+      editDistrictTarget = districtId;
+      document.getElementById('edit-district-name').textContent = name;
+      document.getElementById('edit-district-error').classList.add('hidden');
+      document.getElementById('edit-district-email').value = '';
+      document.getElementById('edit-district-modal').classList.remove('hidden');
+    }
+    function closeEditDistrictModal() {
+      document.getElementById('edit-district-modal').classList.add('hidden');
+      editDistrictTarget = null;
+    }
+    document.getElementById('edit-district-modal-close').addEventListener('click', closeEditDistrictModal);
+    document.getElementById('edit-district-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const errorBox = document.getElementById('edit-district-error');
+      errorBox.classList.add('hidden');
+      btn.disabled = true;
+      try {
+        const email = document.getElementById('edit-district-email').value.trim();
+        const { data: result, error } = await supabase.rpc('assign_district_admin', { p_district_id: editDistrictTarget, p_email: email });
+        if (error) throw error;
+        if (!result?.[0]?.ok) {
+          const reason = result?.[0]?.reason;
+          throw new Error(reason === 'no_account' ? `No account found for ${email} — they need to sign in with Google first.` : (reason || 'Could not assign.'));
+        }
+        closeEditDistrictModal();
+      } catch (err) {
+        errorBox.textContent = err.message || 'Could not assign.';
+        errorBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    });
     function populateDistrictSelect() {
       const opts = '<option value="">Select district…</option>' + districtsCache.map((d) => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
       document.getElementById('assign-district').innerHTML = opts;
@@ -571,6 +667,33 @@
       const { error } = await supabase.from('profiles').update({ status: 'active' }).eq('id', manageTarget.id);
       if (error) throw error;
     }));
+
+    // ===== Suspended =====
+    async function loadSuspended() {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('id, display_name, email, violation_count')
+        .eq('status', 'suspended')
+        .order('violation_count', { ascending: false });
+
+      const list = document.getElementById('suspended-list');
+      if (error) { list.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(error.message)}</p>`; return; }
+      setBadge('badge-suspended', data.length);
+      if (data.length === 0) { list.innerHTML = '<p class="text-sm text-muted">No suspended users.</p>'; return; }
+      list.innerHTML = data.map((u) => `
+        <div class="bg-white rounded-xl border border-hairline p-3 flex items-center gap-3">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-ink truncate">${escapeHtml(u.display_name || u.email)}</p>
+            <p class="text-[11px] text-muted truncate">${escapeHtml(u.email)} · ${u.violation_count || 0} violation${u.violation_count === 1 ? '' : 's'}</p>
+          </div>
+          <button data-uid="${u.id}" class="clear-violations-btn text-xs font-semibold text-primary hover:text-primary-dark shrink-0">Clear violations</button>
+        </div>`).join('');
+      list.querySelectorAll('.clear-violations-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
+        const { data: result, error } = await supabase.rpc('clear_violation', { p_profile_id: btn.dataset.uid, p_reason: prompt('Reason (optional):') || null });
+        if (error) throw error;
+        if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not clear.');
+      })));
+    }
 
     // ===== Denylist =====
     async function loadDenylist() {
