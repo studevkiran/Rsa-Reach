@@ -134,27 +134,22 @@
 
         <div class="flex items-center justify-between mb-2">
           <h2 class="text-sm font-bold uppercase tracking-wide text-muted">Districts</h2>
+          <button id="new-district-btn" class="w-7 h-7 rounded-full bg-primary hover:bg-primary-dark text-white text-base font-bold flex items-center justify-center transition shrink-0" aria-label="Create district">+</button>
         </div>
-        <form id="new-district-form" class="flex gap-2 mb-4">
-          <input id="new-district-name" type="text" required maxlength="200" placeholder="New district name"
-            class="flex-1 px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm" />
-          <button type="submit" class="bg-primary hover:bg-primary-dark text-white text-sm font-semibold px-4 py-2 rounded-xl transition shrink-0">Create</button>
-        </form>
 
         <div class="bg-white rounded-2xl border border-hairline overflow-hidden">
           <div class="overflow-x-auto">
-            <table class="w-full text-sm" style="min-width: 480px;">
+            <table class="w-full text-sm" style="min-width: 420px;">
               <thead>
                 <tr class="text-left text-[11px] uppercase tracking-wide text-muted border-b border-hairline">
                   <th class="px-4 py-2.5 font-bold">District</th>
                   <th class="px-4 py-2.5 font-bold">Members</th>
                   <th class="px-4 py-2.5 font-bold">Pending</th>
                   <th class="px-4 py-2.5 font-bold">Admin</th>
-                  <th class="px-4 py-2.5 font-bold"></th>
                 </tr>
               </thead>
               <tbody id="districts-table-body">
-                <tr><td class="px-4 py-3 text-muted" colspan="5">Loading…</td></tr>
+                <tr><td class="px-4 py-3 text-muted" colspan="4">Loading…</td></tr>
               </tbody>
             </table>
           </div>
@@ -298,24 +293,42 @@
     </div>
   </div>
 
-  <!-- ===== Edit district admin modal ===== -->
-  <div id="edit-district-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+  <!-- ===== New district modal ===== -->
+  <div id="new-district-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 sm:p-6">
-      <div class="flex items-center justify-between mb-1">
-        <h3 class="font-bold text-ink text-lg">Change district admin</h3>
-        <button type="button" id="edit-district-modal-close" class="text-muted hover:text-ink text-lg leading-none">✕</button>
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-ink text-lg">New district</h3>
+        <button type="button" id="new-district-modal-close" class="text-muted hover:text-ink text-lg leading-none">✕</button>
       </div>
-      <p id="edit-district-name" class="text-xs text-muted mb-4"></p>
-      <div id="edit-district-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-1.5 mb-3"></div>
-      <form id="edit-district-form" class="space-y-3">
-        <div>
-          <label class="block text-[10px] font-bold uppercase text-muted mb-1">District Admin email</label>
-          <input id="edit-district-email" type="email" required placeholder="admin@example.com"
-            class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
-        </div>
-        <p class="text-[11px] text-muted">Must already have an account (signed in with Google at least once).</p>
-        <button type="submit" class="w-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2.5 rounded-xl transition">Assign</button>
+      <div id="new-district-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-1.5 mb-3"></div>
+      <form id="new-district-form" class="space-y-3">
+        <input id="new-district-name" type="text" required maxlength="200" placeholder="District name"
+          class="w-full px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm" />
+        <button type="submit" class="w-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2.5 rounded-xl transition">Create</button>
       </form>
+    </div>
+  </div>
+
+  <!-- ===== District admin modal (assign/change admin + that district's pending requests) ===== -->
+  <div id="district-admin-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-start sm:items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 sm:p-6 my-8">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="district-admin-modal-name" class="font-bold text-ink text-lg truncate"></h3>
+        <button type="button" id="district-admin-modal-close" class="text-muted hover:text-ink text-lg leading-none shrink-0">✕</button>
+      </div>
+      <div id="district-admin-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-1.5 mb-3"></div>
+      <div id="district-admin-success" class="hidden text-xs text-primary bg-pink-50 border border-pink-100 rounded-lg px-3 py-1.5 mb-3"></div>
+
+      <div class="mb-2">
+        <label class="block text-[10px] font-bold uppercase text-muted mb-1">Assign / change admin</label>
+        <select id="district-admin-select" class="w-full px-3 py-2 rounded-lg border border-hairline text-sm bg-white"></select>
+      </div>
+      <input id="district-admin-other-email" type="email" placeholder="admin@example.com" class="hidden w-full px-3 py-2 rounded-lg border border-hairline text-sm mb-2" />
+      <p class="text-[11px] text-muted mb-3">Only members active in this district are listed. Pick "Other email…" for anyone else who has already signed in with Google.</p>
+      <button id="district-admin-save-btn" class="w-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2.5 rounded-xl transition mb-5">Save</button>
+
+      <h4 class="text-xs font-bold uppercase tracking-wide text-muted mb-2">Pending requests</h4>
+      <div id="district-admin-pending-list" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
     </div>
   </div>
 
@@ -401,7 +414,7 @@
     async function loadDashboard() {
       const [{ data: districts }, { data: allProfiles }] = await Promise.all([
         supabase.from('districts').select('id, name').order('name', { ascending: true }),
-        supabase.from('profiles').select('district_id, status, role, email'),
+        supabase.from('profiles').select('id, district_id, status, role, email, display_name'),
       ]);
       districtsCache = districts || [];
       const profiles = allProfiles || [];
@@ -411,51 +424,67 @@
       document.getElementById('stat-suspended').textContent = profiles.filter((p) => p.status === 'suspended').length;
       document.getElementById('stat-members').textContent = profiles.filter((p) => p.status === 'active').length;
 
-      const memberCounts = new Map(), pendingCounts = new Map(), adminEmails = new Map();
+      const memberCounts = new Map(), pendingCounts = new Map(), districtAdmins = new Map();
       for (const p of profiles) {
         if (!p.district_id) continue;
         if (p.status === 'active') memberCounts.set(p.district_id, (memberCounts.get(p.district_id) || 0) + 1);
         if (p.status === 'pending') pendingCounts.set(p.district_id, (pendingCounts.get(p.district_id) || 0) + 1);
         if (p.role === 'district_admin') {
-          const list = adminEmails.get(p.district_id) || [];
-          list.push(p.email);
-          adminEmails.set(p.district_id, list);
+          const list = districtAdmins.get(p.district_id) || [];
+          list.push(p);
+          districtAdmins.set(p.district_id, list);
         }
       }
+      districtAdminsCache = districtAdmins;
 
       const tbody = document.getElementById('districts-table-body');
       tbody.innerHTML = districtsCache.length === 0
-        ? '<tr><td class="px-4 py-3 text-muted" colspan="5">No districts yet — create one above.</td></tr>'
-        : districtsCache.map((d) => `
+        ? '<tr><td class="px-4 py-3 text-muted" colspan="4">No districts yet — click + above to create one.</td></tr>'
+        : districtsCache.map((d) => {
+          const admins = districtAdmins.get(d.id) || [];
+          const adminLabel = admins.length ? escapeHtml(admins.map((a) => a.display_name || a.email).join(', ')) : '+';
+          return `
           <tr class="border-b border-hairline last:border-0">
             <td class="px-4 py-2.5 font-semibold text-ink">${escapeHtml(d.name)}</td>
             <td class="px-4 py-2.5"><button data-id="${d.id}" data-focus="members" class="drill-num drill-members">${memberCounts.get(d.id) || 0}</button></td>
             <td class="px-4 py-2.5"><button data-id="${d.id}" data-focus="pending" class="drill-num drill-pending">${pendingCounts.get(d.id) || 0}</button></td>
-            <td class="px-4 py-2.5 text-muted text-xs">${escapeHtml((adminEmails.get(d.id) || []).join(', ') || '—')}</td>
-            <td class="px-4 py-2.5 text-right"><button data-id="${d.id}" data-name="${escapeHtml(d.name)}" class="edit-district-btn text-xs font-semibold text-primary hover:text-primary-dark">Edit</button></td>
-          </tr>`).join('');
+            <td class="px-4 py-2.5"><button data-id="${d.id}" data-name="${escapeHtml(d.name)}" class="drill-num admin-cell-btn">${adminLabel}</button></td>
+          </tr>`;
+        }).join('');
 
-      tbody.querySelectorAll('.drill-num').forEach((btn) => btn.addEventListener('click', () => {
+      tbody.querySelectorAll('.drill-num.drill-members, .drill-num.drill-pending').forEach((btn) => btn.addEventListener('click', () => {
         currentDistrictId = btn.dataset.id;
         setView('district-detail');
         loadDistrictDetail(btn.dataset.id, btn.dataset.focus);
       }));
-      tbody.querySelectorAll('.edit-district-btn').forEach((btn) => btn.addEventListener('click', () => openEditDistrictModal(btn.dataset.id, btn.dataset.name)));
+      tbody.querySelectorAll('.admin-cell-btn').forEach((btn) => btn.addEventListener('click', () => openDistrictAdminModal(btn.dataset.id, btn.dataset.name)));
 
       populateDistrictSelect();
     }
+    let districtAdminsCache = new Map();
 
+    // ---- New district modal ----
+    function openNewDistrictModal() {
+      document.getElementById('new-district-error').classList.add('hidden');
+      document.getElementById('new-district-name').value = '';
+      document.getElementById('new-district-modal').classList.remove('hidden');
+    }
+    function closeNewDistrictModal() { document.getElementById('new-district-modal').classList.add('hidden'); }
+    document.getElementById('new-district-btn').addEventListener('click', openNewDistrictModal);
+    document.getElementById('new-district-modal-close').addEventListener('click', closeNewDistrictModal);
     document.getElementById('new-district-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const input = document.getElementById('new-district-name');
-      const name = input.value.trim();
+      const errorBox = document.getElementById('new-district-error');
+      errorBox.classList.add('hidden');
+      const name = document.getElementById('new-district-name').value.trim();
       if (!name) return;
       try {
         const { error } = await supabase.from('districts').insert({ name });
         if (error) throw error;
-        input.value = '';
+        closeNewDistrictModal();
       } catch (err) {
-        alert(err.message || 'Could not create district.');
+        errorBox.textContent = err.message || 'Could not create district.';
+        errorBox.classList.remove('hidden');
       }
     });
 
@@ -691,39 +720,122 @@
     document.getElementById('assign-role').addEventListener('change', toggleAssignDistrictVisibility);
     toggleAssignDistrictVisibility();
 
-    // ---- Edit district admin modal ----
-    let editDistrictTarget = null;
+    // ---- District admin modal (assign/change admin + this district's pending requests) ----
     function populateDistrictSelect() {
       const opts = '<option value="">Select district…</option>' + districtsCache.map((d) => `<option value="${d.id}">${escapeHtml(d.name)}</option>`).join('');
       document.getElementById('assign-district').innerHTML = opts;
     }
-    function openEditDistrictModal(districtId, name) {
-      editDistrictTarget = districtId;
-      document.getElementById('edit-district-name').textContent = name;
-      document.getElementById('edit-district-error').classList.add('hidden');
-      document.getElementById('edit-district-email').value = '';
-      document.getElementById('edit-district-modal').classList.remove('hidden');
+
+    let districtAdminTarget = null; // { districtId, memberEmails: Map(id -> email), currentAdminId }
+    const OTHER_EMAIL_OPTION = '__other__';
+
+    async function openDistrictAdminModal(districtId, name) {
+      document.getElementById('district-admin-modal-name').textContent = name;
+      document.getElementById('district-admin-error').classList.add('hidden');
+      document.getElementById('district-admin-success').classList.add('hidden');
+      document.getElementById('district-admin-other-email').value = '';
+      document.getElementById('district-admin-other-email').classList.add('hidden');
+      const select = document.getElementById('district-admin-select');
+      select.innerHTML = '<option>Loading…</option>';
+      document.getElementById('district-admin-pending-list').innerHTML = '<p class="text-sm text-muted">Loading…</p>';
+      document.getElementById('district-admin-modal').classList.remove('hidden');
+
+      const currentAdmin = (districtAdminsCache.get(districtId) || [])[0] || null;
+      const { data: members, error } = await supabase.from('profiles').select('id, display_name, email').eq('district_id', districtId).eq('status', 'active').order('display_name', { ascending: true });
+
+      const memberEmails = new Map((members || []).map((m) => [m.id, m.email]));
+      if (currentAdmin && !memberEmails.has(currentAdmin.id)) memberEmails.set(currentAdmin.id, currentAdmin.email);
+      districtAdminTarget = { districtId, memberEmails, currentAdminId: currentAdmin?.id || '' };
+
+      const memberOpts = error ? '' : (members || []).map((m) => `<option value="${m.id}">${escapeHtml(m.display_name || m.email)} (${escapeHtml(m.email)})</option>`).join('');
+      select.innerHTML = `<option value="">— No admin —</option>${memberOpts}<option value="${OTHER_EMAIL_OPTION}">Other email…</option>`;
+      select.value = currentAdmin?.id || '';
+
+      loadDistrictAdminPending(districtId);
     }
-    function closeEditDistrictModal() {
-      document.getElementById('edit-district-modal').classList.add('hidden');
-      editDistrictTarget = null;
+    function closeDistrictAdminModal() {
+      document.getElementById('district-admin-modal').classList.add('hidden');
+      districtAdminTarget = null;
     }
-    document.getElementById('edit-district-modal-close').addEventListener('click', closeEditDistrictModal);
-    document.getElementById('edit-district-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = e.target.querySelector('button[type="submit"]');
-      const errorBox = document.getElementById('edit-district-error');
+    document.getElementById('district-admin-modal-close').addEventListener('click', closeDistrictAdminModal);
+    document.getElementById('district-admin-select').addEventListener('change', (e) => {
+      document.getElementById('district-admin-other-email').classList.toggle('hidden', e.target.value !== OTHER_EMAIL_OPTION);
+    });
+
+    async function loadDistrictAdminPending(districtId) {
+      const { data: pending, error } = await supabase.from('profiles').select('id, display_name, email, club, prefixes, created_at').eq('district_id', districtId).eq('status', 'pending').order('created_at', { ascending: true });
+      const list = document.getElementById('district-admin-pending-list');
+      if (error) { list.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(error.message)}</p>`; return; }
+      list.innerHTML = pending.length === 0 ? '<p class="text-sm text-muted">No pending requests.</p>' : pending.map((u) => `
+        <div class="bg-white rounded-xl border border-hairline p-3">
+          <p class="text-sm font-semibold text-ink truncate">${escapeHtml([(u.prefixes || []).join(' '), u.display_name].filter(Boolean).join(' '))}</p>
+          <p class="text-[11px] text-muted truncate">${escapeHtml(u.email)} · ${escapeHtml(u.club || '')}</p>
+          <div class="flex gap-3 mt-2">
+            <button data-uid="${u.id}" class="approve-user-btn text-xs font-semibold text-primary hover:text-primary-dark">Approve</button>
+            <button data-uid="${u.id}" class="reject-user-btn text-xs font-semibold text-muted hover:text-red-600">Reject</button>
+          </div>
+        </div>`).join('');
+      list.querySelectorAll('.approve-user-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
+        const { data: result, error } = await supabase.rpc('approve_access_request', { p_profile_id: btn.dataset.uid });
+        if (error) throw error;
+        if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not approve.');
+        loadDistrictAdminPending(districtId);
+      })));
+      list.querySelectorAll('.reject-user-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
+        const { data: result, error } = await supabase.rpc('reject_access_request', { p_profile_id: btn.dataset.uid });
+        if (error) throw error;
+        if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not reject.');
+        loadDistrictAdminPending(districtId);
+      })));
+    }
+
+    document.getElementById('district-admin-save-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('district-admin-save-btn');
+      const errorBox = document.getElementById('district-admin-error');
+      const successBox = document.getElementById('district-admin-success');
       errorBox.classList.add('hidden');
+      successBox.classList.add('hidden');
+      if (!districtAdminTarget) return;
+      const { districtId, memberEmails, currentAdminId } = districtAdminTarget;
+      const selected = document.getElementById('district-admin-select').value;
+
+      let email = null;
+      if (selected === OTHER_EMAIL_OPTION) {
+        email = document.getElementById('district-admin-other-email').value.trim();
+        if (!email) { errorBox.textContent = 'Enter an email.'; errorBox.classList.remove('hidden'); return; }
+      } else if (selected === '') {
+        if (currentAdminId) {
+          btn.disabled = true;
+          try {
+            const { error } = await supabase.from('profiles').update({ role: 'user' }).eq('id', currentAdminId);
+            if (error) throw error;
+            loadDashboard();
+            closeDistrictAdminModal();
+          } catch (err) {
+            errorBox.textContent = err.message || 'Could not remove admin.';
+            errorBox.classList.remove('hidden');
+          } finally {
+            btn.disabled = false;
+          }
+        } else {
+          closeDistrictAdminModal();
+        }
+        return;
+      } else {
+        email = memberEmails.get(selected);
+      }
+      if (!email) { errorBox.textContent = 'Could not resolve that member\'s email.'; errorBox.classList.remove('hidden'); return; }
+
       btn.disabled = true;
       try {
-        const email = document.getElementById('edit-district-email').value.trim();
-        const { data: result, error } = await supabase.rpc('assign_district_admin', { p_district_id: editDistrictTarget, p_email: email });
+        const { data: result, error } = await supabase.rpc('assign_district_admin', { p_district_id: districtId, p_email: email });
         if (error) throw error;
         if (!result?.[0]?.ok) {
           const reason = result?.[0]?.reason;
           throw new Error(reason === 'no_account' ? `No account found for ${email} — they need to sign in with Google first.` : (reason || 'Could not assign.'));
         }
-        closeEditDistrictModal();
+        loadDashboard();
+        closeDistrictAdminModal();
       } catch (err) {
         errorBox.textContent = err.message || 'Could not assign.';
         errorBox.classList.remove('hidden');
