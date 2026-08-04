@@ -223,9 +223,11 @@ Points ledger architecture (settled, not open):
   suspended) and they are excluded from the leaderboard entirely.
 - District Admins and RSAMDIO are excluded from get_leaderboard()'s
   ranked output, full stop — a product decision, not a bug. They
-  moderate the sessions, approve the topics, can award an admin
-  highlight for +15, and can clear violations; they should not also
-  compete in a ranking those powers influence. They still EARN normally
+  moderate the sessions, approve the topics, and can award an admin
+  highlight for +15; they should not also compete in a ranking those
+  powers influence. (clear_violation() is RSAMDIO-only, not a District
+  Admin power — corrected here after the original wording claimed
+  otherwise.) They still EARN normally
   — topic_participation rows and points_ledger entries are recorded for
   them exactly like anyone else — they are just filtered out of the
   ranked result set itself. If a District Admin or RSAMDIO is later
