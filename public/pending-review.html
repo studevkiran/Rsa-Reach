@@ -43,6 +43,19 @@
       <h1 class="text-xl font-extrabold text-ink mb-2">Your request wasn't approved</h1>
       <p class="text-sm text-body mb-1">Your access request wasn't approved.</p>
       <p class="text-xs text-muted" id="rejected-message"></p>
+
+      <button id="rerequest-btn" class="mt-4 text-sm font-semibold text-primary hover:text-primary-dark">Request access again</button>
+
+      <form id="rerequest-form" class="hidden mt-4 text-left space-y-3">
+        <div id="rerequest-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-1.5"></div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-muted mb-1">District</label>
+          <select id="rerequest-district" required class="w-full px-3 py-2 rounded-lg border border-hairline text-sm bg-white">
+            <option value="" disabled selected>Loading districts…</option>
+          </select>
+        </div>
+        <button type="submit" class="w-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2.5 rounded-xl transition">Submit request</button>
+      </form>
     </div>
 
     <div id="state-suspended" class="hidden bg-white rounded-2xl shadow-xl shadow-primary/10 border border-hairline p-6 sm:p-8">
@@ -113,6 +126,9 @@
         document.getElementById('rejected-message').textContent = isRsamdioRequest(profile)
           ? 'Contact RSAMDIO if you think this is a mistake — they can reconsider your request.'
           : 'Contact your District Admin if you think this is a mistake — they can reconsider your request.';
+        document.getElementById('rerequest-btn').classList.remove('hidden');
+        document.getElementById('rerequest-form').classList.add('hidden');
+        document.getElementById('rerequest-error').classList.add('hidden');
       }
 
       show('state-' + state); // 'pending' | 'rejected' | 'suspended' | 'unknown'
@@ -153,6 +169,58 @@
 
     document.getElementById('retry-btn').addEventListener('click', loadAndWatch);
     document.getElementById('signout-btn').addEventListener('click', signOutAndRedirect);
+
+    // ---------- Re-request access after a rejection ----------
+    let districtsLoaded = false;
+    async function loadRerequestDistricts() {
+      if (districtsLoaded) return;
+      const select = document.getElementById('rerequest-district');
+      try {
+        const { data: districts, error } = await supabase.from('districts').select('id, name').order('name', { ascending: true });
+        if (error) throw error;
+        select.innerHTML = !districts || districts.length === 0
+          ? '<option value="" disabled selected>No districts available yet</option>'
+          : '<option value="" disabled selected>Select your district</option>' + districts.map((d) => `<option value="${d.id}">${d.name}</option>`).join('');
+        districtsLoaded = true;
+      } catch (err) {
+        select.innerHTML = '<option value="" disabled selected>Could not load districts</option>';
+      }
+    }
+
+    document.getElementById('rerequest-btn').addEventListener('click', () => {
+      document.getElementById('rerequest-btn').classList.add('hidden');
+      document.getElementById('rerequest-form').classList.remove('hidden');
+      loadRerequestDistricts();
+    });
+
+    document.getElementById('rerequest-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const errorBox = document.getElementById('rerequest-error');
+      errorBox.classList.add('hidden');
+      const districtId = document.getElementById('rerequest-district').value;
+      if (!districtId) return;
+      btn.disabled = true;
+      try {
+        const { data: result, error } = await supabase.rpc('resubmit_access_request', { p_district_id: districtId });
+        if (error) throw error;
+        if (!result?.[0]?.ok) {
+          const reason = result?.[0]?.reason;
+          throw new Error(
+            reason === 'cooldown_active' ? "You've requested again too recently — please try again a bit later."
+            : reason === 'not_rejected' ? 'Your account status changed — reloading…'
+            : reason || 'Could not submit your request.'
+          );
+        }
+        // The own-profile realtime subscription in loadAndWatch() picks up
+        // the status flip to 'pending' and re-renders automatically.
+      } catch (err) {
+        errorBox.textContent = err.message || 'Could not submit your request.';
+        errorBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    });
   </script>
 </body>
 </html>

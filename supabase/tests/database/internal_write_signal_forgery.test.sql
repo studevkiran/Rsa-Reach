@@ -14,18 +14,20 @@
 -- Run with: supabase db reset && supabase test db
 
 begin;
-select plan(9);
+select plan(12);
 
 insert into auth.users (id, email) values
   ('d0000000-0000-0000-0000-000000000001', 'forger@test.local'),
-  ('d0000000-0000-0000-0000-000000000002', 'topic-owner@test.local');
+  ('d0000000-0000-0000-0000-000000000002', 'topic-owner@test.local'),
+  ('d0000000-0000-0000-0000-000000000003', 'rejected-forger@test.local');
 
 insert into public.districts (id, name) values
   ('d0000000-0000-0000-0000-0000000000d1', 'Forgery Test District');
 
 insert into public.profiles (id, role, status, district_id) values
   ('d0000000-0000-0000-0000-000000000001', 'user', 'active', 'd0000000-0000-0000-0000-0000000000d1'),
-  ('d0000000-0000-0000-0000-000000000002', 'user', 'active', 'd0000000-0000-0000-0000-0000000000d1');
+  ('d0000000-0000-0000-0000-000000000002', 'user', 'active', 'd0000000-0000-0000-0000-0000000000d1'),
+  ('d0000000-0000-0000-0000-000000000003', 'user', 'rejected', 'd0000000-0000-0000-0000-0000000000d1');
 
 -- A live topic owned by someone other than the attacker, so the
 -- "requester updating their own topic" branch can't muddy the result.
@@ -132,6 +134,34 @@ select throws_ok(
   'Forging the assign_district_admin write-purpose GUC does not unlock self role/district escalation'
 );
 reset role;
+
+-- =========================================================================
+-- 6) Forging app.internal_write_purpose = 'resubmit_access_request' does
+-- not let a rejected user self-activate (or self-approve) via a direct
+-- UPDATE — same reasoning as #5: the GUC only means anything paired with
+-- current_user = 'postgres', which an ordinary client can never fake.
+-- =========================================================================
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"d0000000-0000-0000-0000-000000000003","role":"authenticated"}';
+
+select is(
+  set_config('app.internal_write_purpose', 'resubmit_access_request', true),
+  'resubmit_access_request',
+  'An ordinary authenticated client can indeed call set_config() on the (paired-signal) GUC'
+);
+
+select throws_ok(
+  $$ update public.profiles set status = 'pending' where id = 'd0000000-0000-0000-0000-000000000003' $$,
+  'You cannot change your own role, status, district, violation count, points, or live profile fields directly — submit a pending edit instead',
+  'Forging the resubmit-access-request write-purpose GUC does not unlock a self-service status change'
+);
+reset role;
+
+select is(
+  (select status from public.profiles where id = 'd0000000-0000-0000-0000-000000000003'),
+  'rejected',
+  'Forging the resubmit-access-request GUC leaves the profile unchanged'
+);
 
 select * from finish();
 rollback;

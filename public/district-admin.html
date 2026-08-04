@@ -73,6 +73,12 @@
       div.textContent = s ?? '';
       return div.innerHTML;
     }
+    // Subtle marker for a pending request from someone rejected before —
+    // informational only, doesn't change who can approve/reject them.
+    function rejectedBadge(u) {
+      if (!u.rejection_count) return '';
+      return `<span class="text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 shrink-0" title="Rejected ${u.rejection_count} time${u.rejection_count === 1 ? '' : 's'} before">Rejected ×${u.rejection_count}</span>`;
+    }
     function setBadge(id, count) {
       const el = document.getElementById(id);
       if (count > 0) { el.textContent = count; el.classList.remove('hidden'); }
@@ -125,7 +131,7 @@
       const list = document.getElementById('users-list');
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, display_name, email, club, prefixes, created_at, districts(name)')
+        .select('id, display_name, email, club, prefixes, created_at, districts(name), rejection_count')
         .eq('district_id', myDistrictId)
         .eq('status', 'pending')
         .order('created_at', { ascending: true });
@@ -135,7 +141,10 @@
       if (data.length === 0) { list.innerHTML = '<p class="text-sm text-muted">No pending requests.</p>'; return; }
       list.innerHTML = data.map((u) => `
         <div class="bg-white rounded-2xl border border-hairline p-4">
-          <p class="font-semibold text-ink truncate">${escapeHtml([(u.prefixes || []).join(' '), u.display_name].filter(Boolean).join(' '))}</p>
+          <div class="flex items-center gap-1.5">
+            <p class="font-semibold text-ink truncate">${escapeHtml([(u.prefixes || []).join(' '), u.display_name].filter(Boolean).join(' '))}</p>
+            ${rejectedBadge(u)}
+          </div>
           <p class="text-xs text-muted truncate">${escapeHtml(u.email)} · ${escapeHtml(u.club || '')}</p>
           <p class="text-[11px] text-muted mt-1">Requested for ${escapeHtml(u.districts?.name || '')} · ${formatTimestamp(u.created_at)}</p>
           <div class="flex gap-2 mt-3">
