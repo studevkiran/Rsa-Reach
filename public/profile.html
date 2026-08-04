@@ -71,6 +71,7 @@
         <a href="live-chat.html" class="block px-4 py-2 hover:bg-surface text-ink">Live chat</a>
         <a href="topics.html" class="block px-4 py-2 hover:bg-surface text-ink">Topics</a>
         <a href="leaderboard.html" class="block px-4 py-2 hover:bg-surface text-ink">Leaderboard</a>
+        <a id="console-link" href="#" class="hidden block px-4 py-2 hover:bg-surface text-ink">Console</a>
         <button id="signout-btn" class="w-full text-left px-4 py-2 hover:bg-surface text-body border-t border-hairline mt-1">Sign out</button>
       </div>
     </div>
@@ -207,7 +208,7 @@
 
   <script src="js/env.js" onerror="console.warn('public/js/env.js missing — copy env.example.js and fill in your project values.')"></script>
   <script type="module">
-    import { supabase, requireActiveUser, wireAccountMenu, googleProfileFromSession } from './js/auth-guard.js';
+    import { supabase, requireActiveUser, wireAccountMenu, wireConsoleLink, googleProfileFromSession } from './js/auth-guard.js';
 
     let currentUid = null;
     let profile = null;
@@ -341,6 +342,7 @@
       profile = p;
       document.getElementById('nav-photo').src = googleProfileFromSession(profile.session).photoURL;
       wireAccountMenu();
+      wireConsoleLink(profile.role);
       renderView();
 
       // Live-update: an approved/rejected pending edit updates this tab

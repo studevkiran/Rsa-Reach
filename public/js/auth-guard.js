@@ -112,6 +112,20 @@ export function wireAccountMenu({ buttonId = "account-btn", menuId = "account-me
   if (signoutBtn) signoutBtn.addEventListener("click", signOutAndRedirect);
 }
 
+/**
+ * Reveals and points the shared #console-link account-menu item at the
+ * caller's console (rsamdio-console.html / district-admin.html), for the
+ * two admin roles — stays hidden for a plain 'user'. Lets every
+ * member-facing page's account menu offer a way back to the console an
+ * admin came from, instead of stranding them in the member experience.
+ */
+export function wireConsoleLink(role) {
+  const el = document.getElementById("console-link");
+  if (!el || role === "user") return;
+  el.href = routeForRole(role);
+  el.classList.remove("hidden");
+}
+
 /** Formats an ISO timestamp string as a short absolute string for message/log timestamps. */
 export function formatTimestamp(ts) {
   if (!ts) return "";

@@ -42,8 +42,9 @@
       <div id="account-menu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl border border-hairline shadow-xl py-1 text-sm z-30">
         <a href="live-chat.html" class="block px-4 py-2 hover:bg-surface text-ink">Live chat</a>
         <a href="topics.html" class="block px-4 py-2 hover:bg-surface text-ink">Topics</a>
-        <a href="profile.html" class="block px-4 py-2 hover:bg-surface text-ink border-t border-hairline mt-1 pt-2">My Profile</a>
-        <button id="signout-btn" class="w-full text-left px-4 py-2 hover:bg-surface text-body">Sign out</button>
+        <a href="profile.html" class="block px-4 py-2 hover:bg-surface text-ink">My Profile</a>
+        <a id="console-link" href="#" class="hidden block px-4 py-2 hover:bg-surface text-ink">Console</a>
+        <button id="signout-btn" class="w-full text-left px-4 py-2 hover:bg-surface text-body border-t border-hairline mt-1">Sign out</button>
       </div>
     </div>
   </nav>
@@ -75,7 +76,7 @@
 
   <script src="js/env.js" onerror="console.warn('public/js/env.js missing — copy env.example.js and fill in your project values.')"></script>
   <script type="module">
-    import { supabase, requireActiveUser, wireAccountMenu, googleProfileFromSession } from './js/auth-guard.js';
+    import { supabase, requireActiveUser, wireAccountMenu, wireConsoleLink, googleProfileFromSession } from './js/auth-guard.js';
 
     let myDistrictId = null, myPhotoURL = '';
     let currentField = 'monthly'; // or 'alltime' — get_leaderboard's p_period values
@@ -103,6 +104,7 @@
       myPhotoURL = googleProfileFromSession(profile.session).photoURL;
       document.getElementById('nav-photo').src = myPhotoURL;
       wireAccountMenu();
+      wireConsoleLink(profile.role);
 
       const { data: districts } = await supabase.from('districts').select('id, name');
       districtNames = new Map((districts || []).map((d) => [d.id, d.name]));

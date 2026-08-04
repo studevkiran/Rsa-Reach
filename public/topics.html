@@ -35,8 +35,9 @@
       <div id="account-menu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl border border-hairline shadow-xl py-1 text-sm z-30">
         <a href="live-chat.html" class="block px-4 py-2 hover:bg-surface text-ink">Live chat</a>
         <a href="leaderboard.html" class="block px-4 py-2 hover:bg-surface text-ink">Leaderboard</a>
-        <a href="profile.html" class="block px-4 py-2 hover:bg-surface text-ink border-t border-hairline mt-1 pt-2">My Profile</a>
-        <button id="signout-btn" class="w-full text-left px-4 py-2 hover:bg-surface text-body">Sign out</button>
+        <a href="profile.html" class="block px-4 py-2 hover:bg-surface text-ink">My Profile</a>
+        <a id="console-link" href="#" class="hidden block px-4 py-2 hover:bg-surface text-ink">Console</a>
+        <button id="signout-btn" class="w-full text-left px-4 py-2 hover:bg-surface text-body border-t border-hairline mt-1">Sign out</button>
       </div>
     </div>
   </nav>
@@ -94,7 +95,7 @@
 
   <script src="js/env.js" onerror="console.warn('public/js/env.js missing — copy env.example.js and fill in your project values.')"></script>
   <script type="module">
-    import { supabase, requireActiveUser, wireAccountMenu, formatCountdown, googleProfileFromSession } from './js/auth-guard.js';
+    import { supabase, requireActiveUser, wireAccountMenu, wireConsoleLink, formatCountdown, googleProfileFromSession } from './js/auth-guard.js';
 
     let currentUid = null;
     let topicsChannel = null;
@@ -123,6 +124,7 @@
       currentUid = profile.id;
       document.getElementById('nav-photo').src = googleProfileFromSession(profile.session).photoURL;
       wireAccountMenu();
+      wireConsoleLink(profile.role);
       loadLive();
       loadMine();
       subscribeToTopicChanges();

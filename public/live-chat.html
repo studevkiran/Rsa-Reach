@@ -33,7 +33,18 @@
         <p id="topic-countdown" class="mrz text-[11px] text-primary font-bold leading-tight"></p>
       </div>
     </div>
-    <img id="nav-photo" class="w-8 h-8 rounded-full shrink-0" alt="" />
+    <div class="relative shrink-0">
+      <button id="account-btn" class="flex items-center gap-2">
+        <img id="nav-photo" class="w-8 h-8 rounded-full" alt="" />
+      </button>
+      <div id="account-menu" class="hidden absolute right-0 mt-2 w-48 bg-white rounded-xl border border-hairline shadow-xl py-1 text-sm z-30">
+        <a href="topics.html" class="block px-4 py-2 hover:bg-surface text-ink">Topics</a>
+        <a href="leaderboard.html" class="block px-4 py-2 hover:bg-surface text-ink">Leaderboard</a>
+        <a href="profile.html" class="block px-4 py-2 hover:bg-surface text-ink">My Profile</a>
+        <a id="console-link" href="#" class="hidden block px-4 py-2 hover:bg-surface text-ink">Console</a>
+        <button id="signout-btn" class="w-full text-left px-4 py-2 hover:bg-surface text-body border-t border-hairline mt-1">Sign out</button>
+      </div>
+    </div>
   </nav>
 
   <main class="flex-1 flex flex-col max-w-2xl w-full mx-auto min-h-0">
@@ -87,7 +98,7 @@
 
   <script src="js/env.js" onerror="console.warn('public/js/env.js missing — copy env.example.js and fill in your project values.')"></script>
   <script type="module">
-    import { supabase, requireActiveUser, formatCountdown, googleProfileFromSession } from './js/auth-guard.js';
+    import { supabase, requireActiveUser, wireAccountMenu, wireConsoleLink, formatCountdown, googleProfileFromSession } from './js/auth-guard.js';
 
     const explicitTopicId = new URLSearchParams(window.location.search).get('topic');
     let myUid = null;
@@ -115,6 +126,8 @@
       myUid = profile.id;
       iAmRsamdio = profile.role === 'rsamdio';
       document.getElementById('nav-photo').src = googleProfileFromSession(profile.session).photoURL;
+      wireAccountMenu();
+      wireConsoleLink(profile.role);
 
       if (explicitTopicId) {
         mountExplicitTopic(explicitTopicId);

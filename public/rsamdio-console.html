@@ -58,6 +58,7 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 600;
       color: #8A7883; background: none; border: none; text-align: left; cursor: pointer; width: 100%;
+      text-decoration: none; box-sizing: border-box;
     }
     .admin-nav-item:hover { background: #F3ECEE; color: #1E293B; }
     .admin-nav-item.active { background: #FDF2F8; color: #D41367; }
@@ -66,6 +67,10 @@
       border-radius: 999px; padding: 1px 7px; min-width: 16px; text-align: center;
     }
     .admin-nav-item:not(.active) .nav-badge.zero { display: none; }
+    .admin-nav-label {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
+      color: #8A7883; padding: 12px 12px 4px;
+    }
 
     .admin-sidebar-footer { border-top: 1px solid #ECD9E3; padding-top: 12px; margin-top: 8px; display: flex; align-items: center; gap: 10px; }
     .admin-sidebar-footer img { width: 32px; height: 32px; border-radius: 999px; flex-shrink: 0; background: #F3ECEE; }
@@ -113,6 +118,9 @@
         <button data-view="suspended" class="admin-nav-item">Suspended <span id="badge-suspended" class="nav-badge zero">0</span></button>
         <button data-view="denylist" class="admin-nav-item">Denylist</button>
         <button data-view="audit" class="admin-nav-item">Audit Log</button>
+        <p class="admin-nav-label">As a member</p>
+        <a href="live-chat.html" class="admin-nav-item">Live Chat</a>
+        <a href="topics.html" class="admin-nav-item">Topics</a>
       </nav>
       <div class="admin-sidebar-footer">
         <img id="nav-photo" alt="" />
@@ -402,7 +410,7 @@
         document.getElementById('sidebar-backdrop').classList.remove('hidden');
       });
       document.getElementById('sidebar-backdrop').addEventListener('click', closeMobileSidebar);
-      document.querySelectorAll('.admin-nav-item').forEach((btn) => btn.addEventListener('click', () => setView(btn.dataset.view)));
+      document.querySelectorAll('.admin-nav-item[data-view]').forEach((btn) => btn.addEventListener('click', () => setView(btn.dataset.view)));
       document.getElementById('district-detail-back').addEventListener('click', () => setView('dashboard'));
     }
     function closeMobileSidebar() {
