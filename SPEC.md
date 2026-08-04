@@ -221,6 +221,16 @@ Points ledger architecture (settled, not open):
   total from the ledger and reports any drift from the cached value.
 - Suspended users: points are frozen (no further accrual while
   suspended) and they are excluded from the leaderboard entirely.
+- District Admins and RSAMDIO are excluded from get_leaderboard()'s
+  ranked output, full stop — a product decision, not a bug. They
+  moderate the sessions, approve the topics, can award an admin
+  highlight for +15, and can clear violations; they should not also
+  compete in a ranking those powers influence. They still EARN normally
+  — topic_participation rows and points_ledger entries are recorded for
+  them exactly like anyone else — they are just filtered out of the
+  ranked result set itself. If a District Admin or RSAMDIO is later
+  demoted back to a plain user, their accumulated history is already
+  intact and they resume appearing in rankings with no backfill needed.
 - Every points-awarding RPC is rate-limited server-side, same pattern as
   message/reaction rate limiting.
 

@@ -53,6 +53,10 @@
     <h1 class="text-xl font-bold text-ink mb-4">Leaderboard</h1>
     <p class="text-xs text-muted -mt-3 mb-4">Ranked by number of different topics you've participated in — posting more in one topic doesn't raise your rank.</p>
 
+    <div id="admin-note" class="hidden bg-pink-50 border border-pink-100 text-xs text-primary rounded-xl px-4 py-3 mb-4">
+      District Admins and RSAMDIO moderate these sessions, so you're not ranked here — this is just the community view.
+    </div>
+
     <div class="flex gap-2 mb-3">
       <button id="tab-month-btn" class="tab-btn flex-1 px-4 py-2 rounded-xl text-sm font-semibold bg-primary text-white">This month</button>
       <button id="tab-alltime-btn" class="tab-btn flex-1 px-4 py-2 rounded-xl text-sm font-semibold text-muted bg-white border border-hairline">All-time</button>
@@ -105,6 +109,7 @@
       document.getElementById('nav-photo').src = myPhotoURL;
       wireAccountMenu();
       wireConsoleLink(profile.role);
+      if (profile.role !== 'user') document.getElementById('admin-note').classList.remove('hidden');
 
       const { data: districts } = await supabase.from('districts').select('id, name');
       districtNames = new Map((districts || []).map((d) => [d.id, d.name]));
