@@ -81,9 +81,35 @@
     .matrix-table thead tr:last-child th { padding-top: 0; }
     .matrix-table .col-district { text-align: left; }
     .matrix-table .col-sub-first, .matrix-table .col-topics, .matrix-table .col-admin { border-left: 1px solid #ECD9E3; }
-    .matrix-table tbody tr { border-bottom: 1px solid #F3ECEE; }
-    .matrix-table tbody tr:last-child { border-bottom: none; }
+    .matrix-table tbody tr.zone-district-row { border-bottom: 1px solid #F3ECEE; }
+
+    .zone-header-row td { background: #FBF3F7; border-top: 1px solid #ECD9E3; border-bottom: 1px solid #ECD9E3; padding: 7px 16px; }
+    .zone-toggle-btn { display: flex; align-items: center; gap: 8px; background: none; border: none; cursor: pointer; font-weight: 700; font-size: 13px; color: #1E293B; text-align: left; width: 100%; }
+    .zone-toggle-icon { font-size: 10px; color: #8A7883; width: 10px; display: inline-block; }
+    .zone-toggle-count { font-weight: 600; font-size: 11px; color: #8A7883; margin-left: auto; }
+    .zone-subtotal-row td { background: #FAFAFA; border-bottom: 1px solid #ECD9E3; }
     .matrix-table tfoot tr { border-top: 2px solid #1E293B; }
+
+    /* ===== District detail / zone detail: tabs + shared profile header ===== */
+    .detail-tabs { display: flex; gap: 4px; border-bottom: 1px solid #ECD9E3; margin-bottom: 20px; overflow-x: auto; }
+    .detail-tab-btn {
+      background: none; border: none; padding: 10px 14px; font-size: 13px; font-weight: 700;
+      color: #8A7883; cursor: pointer; display: flex; align-items: center; gap: 6px;
+      border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap;
+    }
+    .detail-tab-btn:hover { color: #1E293B; }
+    .detail-tab-btn.active { color: #D41367; border-bottom-color: #D41367; }
+    .detail-tab-badge {
+      font-size: 10px; font-weight: 700; background: #D41367; color: #fff;
+      border-radius: 999px; padding: 1px 7px; min-width: 16px; text-align: center;
+    }
+
+    .profile-header { background: #fff; border: 1px solid #ECD9E3; border-radius: 16px; padding: 20px 24px; }
+    .profile-header-stats { display: flex; gap: 28px; margin-top: 16px; flex-wrap: wrap; }
+    .profile-stat-label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #8A7883; font-weight: 700; }
+    .profile-stat-value { display: block; font-size: 14px; font-weight: 700; color: #1E293B; margin-top: 2px; }
+
+    .zones-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
   </style>
 </head>
 <body class="min-h-screen">
@@ -106,6 +132,7 @@
       </div>
       <nav class="admin-nav">
         <button data-view="dashboard" class="admin-nav-item active">Districts</button>
+        <button data-view="zones" class="admin-nav-item">Zones</button>
         <button data-view="denylist" class="admin-nav-item">Denylist</button>
         <button data-view="audit" class="admin-nav-item">Audit Log</button>
       </nav>
@@ -120,7 +147,7 @@
 
     <main class="admin-main">
 
-      <!-- ===== Dashboard: districts matrix ===== -->
+      <!-- ===== Dashboard: districts matrix, grouped by zone ===== -->
       <div id="view-dashboard" class="admin-view">
         <div class="flex items-center justify-between mb-4">
           <h1 class="text-xl font-bold text-ink">Districts</h1>
@@ -155,35 +182,76 @@
 
       <!-- ===== District detail (drill-down, not a sidebar item) ===== -->
       <div id="view-district-detail" class="admin-view hidden">
-        <button id="district-detail-back" class="text-xs font-semibold text-muted hover:text-primary mb-3">← Back to Districts</button>
-        <h1 id="district-detail-name" class="text-xl font-bold text-ink mb-6"></h1>
+        <button id="district-detail-back" class="text-xs font-semibold text-muted hover:text-primary mb-4">← Back to Districts</button>
 
-        <div class="max-w-2xl space-y-8">
-          <section id="section-pending">
-            <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Pending requests</h2>
-            <div id="list-pending" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
-          </section>
-
-          <section id="section-suspended">
-            <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Suspended</h2>
-            <div id="list-suspended" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
-          </section>
-
-          <section id="section-edits">
-            <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Pending profile edits</h2>
-            <div id="list-edits" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
-          </section>
-
-          <section id="section-topics">
-            <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Topic requests</h2>
-            <div id="list-topics" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
-          </section>
-
-          <section id="section-active">
-            <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Active members</h2>
-            <div id="list-active" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
-          </section>
+        <div class="profile-header mb-6">
+          <h1 id="district-detail-name" class="text-xl font-bold text-ink"></h1>
+          <p id="district-detail-zone" class="text-xs text-muted mt-0.5"></p>
+          <div class="profile-header-stats">
+            <div><span class="profile-stat-label">DRR</span><span id="district-detail-drr" class="profile-stat-value">—</span></div>
+            <div><span class="profile-stat-label">Clubs</span><span id="district-detail-clubs" class="profile-stat-value">—</span></div>
+            <div><span class="profile-stat-label">Country</span><span id="district-detail-country" class="profile-stat-value">—</span></div>
+          </div>
         </div>
+
+        <div class="detail-tabs">
+          <button data-tab="pending" class="detail-tab-btn active">Pending <span id="tab-badge-pending" class="detail-tab-badge hidden"></span></button>
+          <button data-tab="edits" class="detail-tab-btn">Profile edits <span id="tab-badge-edits" class="detail-tab-badge hidden"></span></button>
+          <button data-tab="topics" class="detail-tab-btn">Topics <span id="tab-badge-topics" class="detail-tab-badge hidden"></span></button>
+          <button data-tab="suspended" class="detail-tab-btn">Suspended <span id="tab-badge-suspended" class="detail-tab-badge hidden"></span></button>
+          <button data-tab="active" class="detail-tab-btn">Active <span id="tab-badge-active" class="detail-tab-badge hidden"></span></button>
+        </div>
+
+        <div id="tabpanel-pending" class="detail-tabpanel">
+          <div id="list-pending" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
+        </div>
+        <div id="tabpanel-edits" class="detail-tabpanel hidden">
+          <div id="list-edits" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
+        </div>
+        <div id="tabpanel-topics" class="detail-tabpanel hidden">
+          <div id="list-topics" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
+        </div>
+        <div id="tabpanel-suspended" class="detail-tabpanel hidden">
+          <div id="list-suspended" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
+        </div>
+        <div id="tabpanel-active" class="detail-tabpanel hidden">
+          <div id="list-active" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
+        </div>
+      </div>
+
+      <!-- ===== Zones (list) ===== -->
+      <div id="view-zones" class="admin-view hidden">
+        <div class="flex items-center justify-between mb-4">
+          <h1 class="text-xl font-bold text-ink">Zones</h1>
+          <button id="new-zone-btn" class="w-7 h-7 rounded-full bg-primary hover:bg-primary-dark text-white text-base font-bold flex items-center justify-center transition shrink-0" aria-label="Create zone">+</button>
+        </div>
+        <div id="zones-list" class="zones-grid">
+          <p class="text-sm text-muted">Loading…</p>
+        </div>
+      </div>
+
+      <!-- ===== Zone detail (drill-down, not a sidebar item) ===== -->
+      <div id="view-zone-detail" class="admin-view hidden">
+        <button id="zone-detail-back" class="text-xs font-semibold text-muted hover:text-primary mb-4">← Back to Zones</button>
+
+        <div class="profile-header mb-6">
+          <div class="flex items-start justify-between gap-4 flex-wrap">
+            <div>
+              <h1 id="zone-detail-name" class="text-xl font-bold text-ink"></h1>
+              <p id="zone-detail-description" class="text-sm text-muted mt-1 max-w-lg"></p>
+            </div>
+            <button id="zone-detail-edit-btn" class="hidden text-xs font-semibold text-primary hover:text-primary-dark border border-hairline rounded-xl px-3 py-1.5 shrink-0">Edit zone</button>
+          </div>
+          <div class="profile-header-stats">
+            <div><span class="profile-stat-label">Coverage</span><span id="zone-detail-countries" class="profile-stat-value">—</span></div>
+            <div><span class="profile-stat-label">Districts</span><span id="zone-detail-district-count" class="profile-stat-value">—</span></div>
+            <div><span class="profile-stat-label">Clubs</span><span id="zone-detail-club-count" class="profile-stat-value">—</span></div>
+            <div><span class="profile-stat-label">Data updated</span><span id="zone-detail-updated" class="profile-stat-value">—</span></div>
+          </div>
+        </div>
+
+        <h2 class="text-sm font-bold uppercase tracking-wide text-muted mb-2">Districts</h2>
+        <div id="zone-detail-districts" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
       </div>
 
       <!-- ===== Denylist ===== -->
@@ -307,6 +375,43 @@
     </div>
   </div>
 
+  <!-- ===== New / edit zone modal ===== -->
+  <div id="zone-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="zone-modal-title" class="font-bold text-ink text-lg">New zone</h3>
+        <button type="button" id="zone-modal-close" class="text-muted hover:text-ink text-lg leading-none">✕</button>
+      </div>
+      <div id="zone-modal-error" class="hidden text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-1.5 mb-3"></div>
+      <form id="zone-form" class="space-y-3">
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[10px] font-bold uppercase text-muted mb-1">Number</label>
+            <input id="zone-number" type="number" min="1" required class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[10px] font-bold uppercase text-muted mb-1">Name</label>
+            <input id="zone-name" type="text" required maxlength="200" class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-muted mb-1">Description</label>
+          <textarea id="zone-description" rows="2" maxlength="500" class="w-full px-3 py-2 rounded-lg border border-hairline text-sm"></textarea>
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-muted mb-1">Coverage (countries, comma-separated)</label>
+          <input id="zone-countries" type="text" placeholder="India, Sri Lanka" class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
+        </div>
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-muted mb-1">Directory data as of</label>
+          <input id="zone-data-updated-at" type="date" class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
+          <p class="text-[11px] text-muted mt-1">When this zone's DRR/club-count data was last confirmed against the official MDIO directory. DRR names change every Rotary year — keep this current.</p>
+        </div>
+        <button type="submit" class="w-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2.5 rounded-xl transition">Save</button>
+      </form>
+    </div>
+  </div>
+
   <script src="js/env.js" onerror="console.warn('public/js/env.js missing — copy env.example.js and fill in your project values.')"></script>
   <script type="module">
     import { supabase, requireActiveUser, formatTimestamp, googleProfileFromSession, signOutAndRedirect } from './js/auth-guard.js';
@@ -335,12 +440,27 @@
         btn.textContent = original;
       }
     }
+    // Coarse "how stale is this" string alongside the absolute timestamp —
+    // data_updated_at's whole point is surfacing staleness at a glance.
+    function relativeAge(iso) {
+      if (!iso) return null;
+      const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
+      if (days < 1) return 'today';
+      if (days === 1) return '1 day ago';
+      if (days < 30) return `${days} days ago`;
+      const months = Math.floor(days / 30);
+      if (months < 12) return `${months} month${months === 1 ? '' : 's'} ago`;
+      const years = Math.floor(months / 12);
+      return `${years} year${years === 1 ? '' : 's'} ago`;
+    }
 
     requireActiveUser({ allowedRoles: ['rsamdio'] }).then((profile) => {
       document.getElementById('nav-photo').src = googleProfileFromSession(profile.session).photoURL;
       document.getElementById('signout-btn').addEventListener('click', signOutAndRedirect);
       wireSidebar();
+      wireDetailTabs();
       loadMatrix();
+      loadZonesView();
       loadDenylist();
       loadConfig();
       loadAuditLog();
@@ -353,13 +473,23 @@
         await loadMatrix();
         if (currentDistrictId) loadDistrictTopics(currentDistrictId);
       }).subscribe();
-      supabase.channel('rsamdio-districts').on('postgres_changes', { event: '*', schema: 'public', table: 'districts' }, loadMatrix).subscribe();
+      supabase.channel('rsamdio-districts').on('postgres_changes', { event: '*', schema: 'public', table: 'districts' }, async () => {
+        await loadMatrix();
+        loadZonesView();
+        if (currentZoneId !== undefined) loadZoneDetail(currentZoneId);
+      }).subscribe();
+      supabase.channel('rsamdio-zones').on('postgres_changes', { event: '*', schema: 'public', table: 'zones' }, async () => {
+        await loadMatrix();
+        loadZonesView();
+        if (currentZoneId !== undefined) loadZoneDetail(currentZoneId);
+      }).subscribe();
       supabase.channel('rsamdio-denylist').on('postgres_changes', { event: '*', schema: 'public', table: 'denylist' }, loadDenylist).subscribe();
       supabase.channel('rsamdio-audit').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'audit_log' }, loadAuditLog).subscribe();
     });
 
     // ===== Sidebar / view switching =====
     let currentDistrictId = null;
+    let currentZoneId; // undefined = not viewing a zone; null = viewing "Unassigned"; uuid = a real zone
     const SIDEBAR_COLLAPSED_KEY = 'rsamdio-sidebar-collapsed';
 
     function wireSidebar() {
@@ -381,6 +511,7 @@
       });
       document.querySelectorAll('.admin-nav-item[data-view]').forEach((btn) => btn.addEventListener('click', () => setView(btn.dataset.view)));
       document.getElementById('district-detail-back').addEventListener('click', () => setView('dashboard'));
+      document.getElementById('zone-detail-back').addEventListener('click', () => setView('zones'));
     }
 
     function setView(view) {
@@ -388,13 +519,32 @@
       document.getElementById(`view-${view}`).classList.remove('hidden');
       document.querySelectorAll('.admin-nav-item[data-view]').forEach((btn) => btn.classList.toggle('active', btn.dataset.view === view));
       if (view !== 'district-detail') currentDistrictId = null;
+      if (view !== 'zone-detail') currentZoneId = undefined;
       window.scrollTo(0, 0);
     }
 
-    // ===== Districts matrix =====
+    // ===== District detail: tabs =====
+    const DETAIL_TABS = ['pending', 'edits', 'topics', 'suspended', 'active'];
+    function wireDetailTabs() {
+      document.querySelectorAll('.detail-tab-btn').forEach((btn) => btn.addEventListener('click', () => setDetailTab(btn.dataset.tab)));
+    }
+    function setDetailTab(tab) {
+      DETAIL_TABS.forEach((t) => document.getElementById(`tabpanel-${t}`).classList.toggle('hidden', t !== tab));
+      document.querySelectorAll('.detail-tab-btn').forEach((btn) => btn.classList.toggle('active', btn.dataset.tab === tab));
+    }
+    function setTabBadge(tab, count) {
+      const el = document.getElementById(`tab-badge-${tab}`);
+      el.textContent = count || '';
+      el.classList.toggle('hidden', !count);
+    }
+
+    // ===== Districts matrix, grouped by zone =====
     let districtsCache = [];
+    let zonesCache = [];
     let districtAdminsCache = new Map();
     let pendingTopicsCache = [];
+    const UNASSIGNED_KEY = 'unassigned';
+    const ZONE_COLLAPSE_PREFIX = 'rsamdio-zone-collapsed-';
 
     function countCell(count, districtId, focus, extraClass) {
       const cls = extraClass || '';
@@ -403,12 +553,14 @@
     }
 
     async function loadMatrix() {
-      const [{ data: districts }, { data: allProfiles }, { data: pendingTopics }] = await Promise.all([
-        supabase.from('districts').select('id, name').order('name', { ascending: true }),
+      const [{ data: districts }, { data: allProfiles }, { data: pendingTopics }, { data: zones }] = await Promise.all([
+        supabase.from('districts').select('id, name, zone_id, drr_name, club_count, country').order('name', { ascending: true }),
         supabase.from('profiles').select('id, district_id, status, role, email, display_name, violation_count, rejection_count, pending_submitted_at'),
         supabase.from('topics').select('id, title, description, created_at, requester:profiles!topics_requested_by_fkey(display_name, district_id)').eq('status', 'pending').order('created_at', { ascending: true }),
+        supabase.from('zones').select('id, number, name').order('number', { ascending: true }),
       ]);
       districtsCache = districts || [];
+      zonesCache = zones || [];
       pendingTopicsCache = pendingTopics || [];
       const profiles = allProfiles || [];
 
@@ -440,37 +592,113 @@
         return;
       }
 
-      const totals = { active: 0, pending: 0, suspended: 0, edits: 0, topics: 0 };
-      tbody.innerHTML = districtsCache.map((d) => {
-        const active = activeCounts.get(d.id) || 0;
-        const pending = pendingCounts.get(d.id) || 0;
-        const suspended = suspendedCounts.get(d.id) || 0;
-        const edits = editCounts.get(d.id) || 0;
-        const topics = topicCounts.get(d.id) || 0;
-        totals.active += active; totals.pending += pending; totals.suspended += suspended; totals.edits += edits; totals.topics += topics;
-
+      function countsFor(d) {
+        return {
+          active: activeCounts.get(d.id) || 0,
+          pending: pendingCounts.get(d.id) || 0,
+          suspended: suspendedCounts.get(d.id) || 0,
+          edits: editCounts.get(d.id) || 0,
+          topics: topicCounts.get(d.id) || 0,
+        };
+      }
+      function districtRowHtml(d, groupKey) {
+        const c = countsFor(d);
         const admins = districtAdmins.get(d.id) || [];
         const adminLabel = admins.length ? escapeHtml(admins.map((a) => a.display_name || a.email).join(', ')) : '+';
         return `
-        <tr>
-          <td class="col-district"><button data-id="${d.id}" class="district-name-btn font-semibold text-ink hover:text-primary hover:underline text-left cursor-pointer">${escapeHtml(d.name)}</button></td>
-          ${countCell(active, d.id, 'active', 'col-sub-first')}
-          ${countCell(pending, d.id, 'pending')}
-          ${countCell(suspended, d.id, 'suspended')}
-          ${countCell(edits, d.id, 'edits')}
-          ${countCell(topics, d.id, 'topics', 'col-topics')}
-          <td class="col-admin"><button data-id="${d.id}" data-name="${escapeHtml(d.name)}" class="admin-cell-btn font-semibold ${admins.length ? 'text-ink hover:text-primary' : 'text-primary hover:text-primary-dark'}">${adminLabel}</button></td>
-        </tr>`;
-      }).join('');
+          <tr class="zone-district-row" data-zone-group="${groupKey}">
+            <td class="col-district"><button data-id="${d.id}" class="district-name-btn font-semibold text-ink hover:text-primary hover:underline text-left cursor-pointer">${escapeHtml(d.name)}</button></td>
+            ${countCell(c.active, d.id, 'active', 'col-sub-first')}
+            ${countCell(c.pending, d.id, 'pending')}
+            ${countCell(c.suspended, d.id, 'suspended')}
+            ${countCell(c.edits, d.id, 'edits')}
+            ${countCell(c.topics, d.id, 'topics', 'col-topics')}
+            <td class="col-admin"><button data-id="${d.id}" data-name="${escapeHtml(d.name)}" class="admin-cell-btn font-semibold ${admins.length ? 'text-ink hover:text-primary' : 'text-primary hover:text-primary-dark'}">${adminLabel}</button></td>
+          </tr>`;
+      }
+      function subtotalRowHtml(groupKey, districtsInGroup) {
+        const sums = { active: 0, pending: 0, suspended: 0, edits: 0, topics: 0 };
+        for (const d of districtsInGroup) {
+          const c = countsFor(d);
+          sums.active += c.active; sums.pending += c.pending; sums.suspended += c.suspended; sums.edits += c.edits; sums.topics += c.topics;
+        }
+        return `
+          <tr class="zone-subtotal-row" data-zone-group="${groupKey}">
+            <td class="col-district text-xs font-semibold text-muted pl-8">Subtotal</td>
+            <td class="col-sub-first mrz text-center text-xs font-semibold text-muted">${sums.active}</td>
+            <td class="mrz text-center text-xs font-semibold text-muted">${sums.pending}</td>
+            <td class="mrz text-center text-xs font-semibold text-muted">${sums.suspended}</td>
+            <td class="mrz text-center text-xs font-semibold text-muted">${sums.edits}</td>
+            <td class="col-topics mrz text-center text-xs font-semibold text-muted">${sums.topics}</td>
+            <td class="col-admin"></td>
+          </tr>`;
+      }
+      function zoneHeaderHtml(groupKey, label, districtCount) {
+        const collapsed = sessionStorage.getItem(ZONE_COLLAPSE_PREFIX + groupKey) === '1';
+        return `
+          <tr class="zone-header-row">
+            <td colspan="7">
+              <button class="zone-toggle-btn" data-zone-group="${groupKey}">
+                <span class="zone-toggle-icon">${collapsed ? '▸' : '▾'}</span>
+                <span>${escapeHtml(label)}</span>
+                <span class="zone-toggle-count">${districtCount} district${districtCount === 1 ? '' : 's'}</span>
+              </button>
+            </td>
+          </tr>`;
+      }
+
+      const districtsByZone = new Map();
+      for (const d of districtsCache) {
+        const key = d.zone_id || UNASSIGNED_KEY;
+        if (!districtsByZone.has(key)) districtsByZone.set(key, []);
+        districtsByZone.get(key).push(d);
+      }
+
+      const grandTotals = { active: 0, pending: 0, suspended: 0, edits: 0, topics: 0 };
+      let html = '';
+      for (const zone of zonesCache) {
+        const list = districtsByZone.get(zone.id);
+        if (!list || list.length === 0) continue;
+        html += zoneHeaderHtml(zone.id, `Zone ${zone.number} — ${zone.name}`, list.length);
+        for (const d of list) {
+          html += districtRowHtml(d, zone.id);
+          const c = countsFor(d);
+          grandTotals.active += c.active; grandTotals.pending += c.pending; grandTotals.suspended += c.suspended; grandTotals.edits += c.edits; grandTotals.topics += c.topics;
+        }
+        html += subtotalRowHtml(zone.id, list);
+      }
+      const unassigned = districtsByZone.get(UNASSIGNED_KEY);
+      if (unassigned && unassigned.length > 0) {
+        html += zoneHeaderHtml(UNASSIGNED_KEY, 'Unassigned', unassigned.length);
+        for (const d of unassigned) {
+          html += districtRowHtml(d, UNASSIGNED_KEY);
+          const c = countsFor(d);
+          grandTotals.active += c.active; grandTotals.pending += c.pending; grandTotals.suspended += c.suspended; grandTotals.edits += c.edits; grandTotals.topics += c.topics;
+        }
+        html += subtotalRowHtml(UNASSIGNED_KEY, unassigned);
+      }
+      tbody.innerHTML = html;
+
+      document.querySelectorAll('.zone-toggle-btn').forEach((btn) => {
+        const key = btn.dataset.zoneGroup;
+        const collapsed = sessionStorage.getItem(ZONE_COLLAPSE_PREFIX + key) === '1';
+        tbody.querySelectorAll(`tr.zone-district-row[data-zone-group="${key}"]`).forEach((row) => row.classList.toggle('hidden', collapsed));
+        btn.addEventListener('click', () => {
+          const nowCollapsed = sessionStorage.getItem(ZONE_COLLAPSE_PREFIX + key) !== '1';
+          sessionStorage.setItem(ZONE_COLLAPSE_PREFIX + key, nowCollapsed ? '1' : '0');
+          tbody.querySelectorAll(`tr.zone-district-row[data-zone-group="${key}"]`).forEach((row) => row.classList.toggle('hidden', nowCollapsed));
+          btn.querySelector('.zone-toggle-icon').textContent = nowCollapsed ? '▸' : '▾';
+        });
+      });
 
       totalRow.classList.remove('hidden');
       totalRow.innerHTML = `
         <td class="col-district font-bold text-ink">Total</td>
-        <td class="col-sub-first mrz text-center font-bold text-ink">${totals.active}</td>
-        <td class="mrz text-center font-bold text-ink">${totals.pending}</td>
-        <td class="mrz text-center font-bold text-ink">${totals.suspended}</td>
-        <td class="mrz text-center font-bold text-ink">${totals.edits}</td>
-        <td class="col-topics mrz text-center font-bold text-ink">${totals.topics}</td>
+        <td class="col-sub-first mrz text-center font-bold text-ink">${grandTotals.active}</td>
+        <td class="mrz text-center font-bold text-ink">${grandTotals.pending}</td>
+        <td class="mrz text-center font-bold text-ink">${grandTotals.suspended}</td>
+        <td class="mrz text-center font-bold text-ink">${grandTotals.edits}</td>
+        <td class="col-topics mrz text-center font-bold text-ink">${grandTotals.topics}</td>
         <td class="col-admin text-muted">—</td>`;
 
       tbody.querySelectorAll('.district-name-btn').forEach((btn) => btn.addEventListener('click', () => {
@@ -514,13 +742,18 @@
     // ===== District detail (drill-down) =====
     async function loadDistrictDetail(districtId, focus) {
       const district = districtsCache.find((d) => d.id === districtId);
-      document.getElementById('district-detail-name').textContent = district ? district.name : '';
+      renderDistrictProfileHeader(district);
+      setDetailTab(focus || 'pending');
       await refreshDistrictDetailSections(districtId);
-      if (focus) {
-        document.getElementById(`section-${focus}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+    }
+
+    function renderDistrictProfileHeader(d) {
+      document.getElementById('district-detail-name').textContent = d ? d.name : '';
+      const zone = d?.zone_id ? zonesCache.find((z) => z.id === d.zone_id) : null;
+      document.getElementById('district-detail-zone').textContent = zone ? `Zone ${zone.number} — ${zone.name}` : 'Unassigned zone';
+      document.getElementById('district-detail-drr').textContent = d?.drr_name || '—';
+      document.getElementById('district-detail-clubs').textContent = d?.club_count ?? '—';
+      document.getElementById('district-detail-country').textContent = d?.country || '—';
     }
 
     async function refreshDistrictDetailSections(districtId) {
@@ -537,6 +770,7 @@
       const { data: pending, error } = await supabase.from('profiles').select('id, display_name, email, club, prefixes, created_at, rejection_count').eq('district_id', districtId).eq('status', 'pending').order('created_at', { ascending: true });
       const list = document.getElementById('list-pending');
       if (error) { list.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(error.message)}</p>`; return; }
+      setTabBadge('pending', pending.length);
       list.innerHTML = pending.length === 0 ? '<p class="text-sm text-muted">No pending requests.</p>' : pending.map((u) => `
         <div class="bg-white rounded-2xl border border-hairline p-4">
           <div class="flex items-center gap-1.5">
@@ -568,6 +802,7 @@
       const list = document.getElementById('list-active');
       if (error) { list.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(error.message)}</p>`; return; }
       districtMembersCache = members || [];
+      setTabBadge('active', districtMembersCache.length);
       list.innerHTML = districtMembersCache.length === 0 ? '<p class="text-sm text-muted">No active members yet.</p>' : districtMembersCache.map((u) => `
         <button data-uid="${u.id}" class="manage-member-btn w-full text-left bg-white rounded-xl border border-hairline p-3 flex items-center gap-3 hover:border-primary transition">
           <div class="min-w-0 flex-1">
@@ -582,6 +817,7 @@
       const { data, error } = await supabase.from('profiles').select('id, display_name, email, violation_count').eq('district_id', districtId).eq('status', 'suspended').order('violation_count', { ascending: false });
       const list = document.getElementById('list-suspended');
       if (error) { list.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(error.message)}</p>`; return; }
+      setTabBadge('suspended', data.length);
       list.innerHTML = data.length === 0 ? '<p class="text-sm text-muted">No suspended members.</p>' : data.map((u) => `
         <div class="bg-white rounded-xl border border-hairline p-3 flex items-center gap-3">
           <div class="min-w-0 flex-1">
@@ -601,6 +837,7 @@
       const { data, error } = await supabase.from('profiles').select('id, display_name, prefixes, club, pending_display_name, pending_club, pending_prefixes, pending_submitted_at').eq('district_id', districtId).not('pending_submitted_at', 'is', null).order('pending_submitted_at', { ascending: true });
       const list = document.getElementById('list-edits');
       if (error) { list.innerHTML = `<p class="text-sm text-red-600">${escapeHtml(error.message)}</p>`; return; }
+      setTabBadge('edits', data.length);
       list.innerHTML = data.length === 0 ? '<p class="text-sm text-muted">No pending edits.</p>' : data.map((u) => {
         const currentLine = [(u.prefixes || []).join(' '), u.display_name].filter(Boolean).join(' ') + (u.club ? ` · ${u.club}` : '');
         const proposedLine = [(u.pending_prefixes || []).join(' '), u.pending_display_name].filter(Boolean).join(' ') + (u.pending_club ? ` · ${u.pending_club}` : '');
@@ -632,6 +869,7 @@
     // the count shown in the table and this list can never drift apart.
     function loadDistrictTopics(districtId) {
       const scoped = pendingTopicsCache.filter((t) => t.requester?.district_id === districtId);
+      setTabBadge('topics', scoped.length);
       const list = document.getElementById('list-topics');
       list.innerHTML = scoped.length === 0 ? '<p class="text-sm text-muted">No pending topic requests.</p>' : scoped.map((t) => `
         <div class="bg-white rounded-xl border border-hairline p-3">
@@ -845,6 +1083,195 @@
       const { error } = await supabase.from('profiles').update({ status: 'active' }).eq('id', manageTarget.id);
       if (error) throw error;
     }));
+
+    // ===== Zones (list view) =====
+    async function loadZonesView() {
+      const [{ data: zones }, { data: districts }] = await Promise.all([
+        supabase.from('zones').select('id, number, name, description, countries, data_updated_at').order('number', { ascending: true }),
+        supabase.from('districts').select('id, zone_id, club_count'),
+      ]);
+      zonesCache = zones || [];
+
+      const districtCounts = new Map(), clubSums = new Map();
+      let unassignedCount = 0, unassignedClubs = 0;
+      for (const d of (districts || [])) {
+        if (d.zone_id) {
+          districtCounts.set(d.zone_id, (districtCounts.get(d.zone_id) || 0) + 1);
+          clubSums.set(d.zone_id, (clubSums.get(d.zone_id) || 0) + (d.club_count || 0));
+        } else {
+          unassignedCount++;
+          unassignedClubs += d.club_count || 0;
+        }
+      }
+
+      const zoneCardHtml = (z) => {
+        const age = relativeAge(z.data_updated_at);
+        return `
+          <button data-zone="${z.id}" class="zone-card-btn text-left bg-white rounded-2xl border border-hairline p-4 hover:border-primary transition">
+            <p class="font-bold text-ink">Zone ${z.number} — ${escapeHtml(z.name)}</p>
+            ${z.description ? `<p class="text-xs text-muted mt-1 line-clamp-2">${escapeHtml(z.description)}</p>` : ''}
+            <div class="flex items-center gap-2 mt-3 text-[11px] text-muted">
+              <span>${districtCounts.get(z.id) || 0} district${(districtCounts.get(z.id) || 0) === 1 ? '' : 's'}</span>
+              <span>·</span>
+              <span>${clubSums.get(z.id) || 0} club${(clubSums.get(z.id) || 0) === 1 ? '' : 's'}</span>
+            </div>
+            <p class="text-[10px] text-muted mt-1">${age ? `Updated ${age}` : 'Directory data never recorded'}</p>
+          </button>`;
+      };
+
+      const list = document.getElementById('zones-list');
+      list.innerHTML = zonesCache.map(zoneCardHtml).join('') + `
+        <button data-zone="" class="zone-card-btn text-left bg-white rounded-2xl border border-hairline border-dashed p-4 hover:border-primary transition">
+          <p class="font-bold text-ink">Unassigned</p>
+          <p class="text-xs text-muted mt-1">${unassignedCount} district${unassignedCount === 1 ? '' : 's'} with no zone · ${unassignedClubs} club${unassignedClubs === 1 ? '' : 's'}</p>
+        </button>`;
+
+      list.querySelectorAll('.zone-card-btn').forEach((btn) => btn.addEventListener('click', () => {
+        const zoneId = btn.dataset.zone || null;
+        setView('zone-detail');
+        loadZoneDetail(zoneId);
+      }));
+    }
+
+    // ---- New / edit zone modal ----
+    let zoneModalMode = 'create';
+    let zoneModalEditingId = null;
+
+    function openNewZoneModal() {
+      zoneModalMode = 'create';
+      zoneModalEditingId = null;
+      document.getElementById('zone-modal-title').textContent = 'New zone';
+      document.getElementById('zone-modal-error').classList.add('hidden');
+      document.getElementById('zone-number').value = '';
+      document.getElementById('zone-name').value = '';
+      document.getElementById('zone-description').value = '';
+      document.getElementById('zone-countries').value = '';
+      document.getElementById('zone-data-updated-at').value = '';
+      document.getElementById('zone-modal').classList.remove('hidden');
+    }
+    function openEditZoneModal(zone) {
+      zoneModalMode = 'edit';
+      zoneModalEditingId = zone.id;
+      document.getElementById('zone-modal-title').textContent = 'Edit zone';
+      document.getElementById('zone-modal-error').classList.add('hidden');
+      document.getElementById('zone-number').value = zone.number;
+      document.getElementById('zone-name').value = zone.name;
+      document.getElementById('zone-description').value = zone.description || '';
+      document.getElementById('zone-countries').value = (zone.countries || []).join(', ');
+      document.getElementById('zone-data-updated-at').value = zone.data_updated_at ? zone.data_updated_at.slice(0, 10) : '';
+      document.getElementById('zone-modal').classList.remove('hidden');
+    }
+    function closeZoneModal() { document.getElementById('zone-modal').classList.add('hidden'); }
+    document.getElementById('new-zone-btn').addEventListener('click', openNewZoneModal);
+    document.getElementById('zone-modal-close').addEventListener('click', closeZoneModal);
+    document.getElementById('zone-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      const errorBox = document.getElementById('zone-modal-error');
+      errorBox.classList.add('hidden');
+      const payload = {
+        number: Number(document.getElementById('zone-number').value),
+        name: document.getElementById('zone-name').value.trim(),
+        description: document.getElementById('zone-description').value.trim() || null,
+        countries: document.getElementById('zone-countries').value.split(',').map((s) => s.trim()).filter(Boolean),
+        data_updated_at: document.getElementById('zone-data-updated-at').value ? new Date(document.getElementById('zone-data-updated-at').value).toISOString() : null,
+      };
+      btn.disabled = true;
+      try {
+        if (zoneModalMode === 'create') {
+          const { error } = await supabase.from('zones').insert(payload);
+          if (error) throw error;
+        } else {
+          const { error } = await supabase.from('zones').update(payload).eq('id', zoneModalEditingId);
+          if (error) throw error;
+        }
+        closeZoneModal();
+        loadZonesView();
+        loadMatrix();
+        if (zoneModalMode === 'edit' && currentZoneId === zoneModalEditingId) loadZoneDetail(zoneModalEditingId);
+      } catch (err) {
+        errorBox.textContent = err.message || 'Could not save zone.';
+        errorBox.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // ===== Zone detail (drill-down) — profile + district directory =====
+    async function loadZoneDetail(zoneId) {
+      currentZoneId = zoneId;
+      const editBtn = document.getElementById('zone-detail-edit-btn');
+      let zone = null;
+
+      if (zoneId === null) {
+        document.getElementById('zone-detail-name').textContent = 'Unassigned';
+        document.getElementById('zone-detail-description').textContent = 'Districts with no zone assigned yet.';
+        document.getElementById('zone-detail-countries').textContent = '—';
+        document.getElementById('zone-detail-updated').textContent = '—';
+        editBtn.classList.add('hidden');
+        editBtn.onclick = null;
+      } else {
+        const { data, error } = await supabase.from('zones').select('id, number, name, description, countries, data_updated_at').eq('id', zoneId).maybeSingle();
+        if (error || !data) {
+          document.getElementById('zone-detail-name').textContent = 'Zone not found';
+          document.getElementById('zone-detail-description').textContent = '';
+          editBtn.classList.add('hidden');
+          document.getElementById('zone-detail-districts').innerHTML = '';
+          return;
+        }
+        zone = data;
+        document.getElementById('zone-detail-name').textContent = `Zone ${zone.number} — ${zone.name}`;
+        document.getElementById('zone-detail-description').textContent = zone.description || '';
+        document.getElementById('zone-detail-countries').textContent = (zone.countries && zone.countries.length) ? zone.countries.join(', ') : '—';
+        const age = relativeAge(zone.data_updated_at);
+        document.getElementById('zone-detail-updated').textContent = zone.data_updated_at ? `${formatTimestamp(zone.data_updated_at)} (${age})` : 'Never recorded';
+        editBtn.classList.remove('hidden');
+        editBtn.onclick = () => openEditZoneModal(zone);
+      }
+
+      const districtsQuery = zoneId === null
+        ? supabase.from('districts').select('id, name, drr_name, club_count, country, zone_id').is('zone_id', null).order('name', { ascending: true })
+        : supabase.from('districts').select('id, name, drr_name, club_count, country, zone_id').eq('zone_id', zoneId).order('name', { ascending: true });
+      const { data: districts } = await districtsQuery;
+      const districtsInZone = districts || [];
+
+      document.getElementById('zone-detail-district-count').textContent = districtsInZone.length;
+      document.getElementById('zone-detail-club-count').textContent = districtsInZone.reduce((sum, d) => sum + (d.club_count || 0), 0);
+
+      renderZoneDistrictDirectory(districtsInZone);
+    }
+
+    function renderZoneDistrictDirectory(districtsInZone) {
+      const list = document.getElementById('zone-detail-districts');
+      if (districtsInZone.length === 0) { list.innerHTML = '<p class="text-sm text-muted">No districts here yet.</p>'; return; }
+
+      const zoneOpts = '<option value="">— Unassigned —</option>' + zonesCache.map((z) => `<option value="${z.id}">Zone ${z.number} — ${escapeHtml(z.name)}</option>`).join('');
+      list.innerHTML = districtsInZone.map((d) => `
+        <div class="bg-white rounded-xl border border-hairline p-3 flex items-center gap-3 flex-wrap">
+          <div class="min-w-0 flex-1">
+            <p class="text-sm font-semibold text-ink truncate">${escapeHtml(d.name)}</p>
+            <p class="text-[11px] text-muted truncate">${[d.drr_name ? `DRR ${escapeHtml(d.drr_name)}` : null, d.club_count != null ? `${d.club_count} clubs` : null, d.country ? escapeHtml(d.country) : null].filter(Boolean).join(' · ') || 'No directory data yet'}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <select data-id="${d.id}" class="district-zone-select text-xs px-2 py-1.5 rounded-lg border border-hairline bg-white">${zoneOpts}</select>
+            <button data-id="${d.id}" class="district-zone-move-btn text-xs font-semibold text-primary hover:text-primary-dark px-2 py-1.5">Move</button>
+          </div>
+        </div>`).join('');
+
+      list.querySelectorAll('.district-zone-select').forEach((sel) => {
+        const d = districtsInZone.find((x) => x.id === sel.dataset.id);
+        sel.value = d?.zone_id || '';
+      });
+      list.querySelectorAll('.district-zone-move-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
+        const select = list.querySelector(`.district-zone-select[data-id="${btn.dataset.id}"]`);
+        const newZoneId = select.value || null;
+        const { error } = await supabase.from('districts').update({ zone_id: newZoneId }).eq('id', btn.dataset.id);
+        if (error) throw error;
+        loadZoneDetail(currentZoneId);
+        loadZonesView();
+        loadMatrix();
+      })));
+    }
 
     // ===== Denylist =====
     async function loadDenylist() {
