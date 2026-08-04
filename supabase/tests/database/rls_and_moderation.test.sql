@@ -9,7 +9,7 @@
 -- UPDATE-only guard triggers, so no special bypass is needed for them.
 
 begin;
-select plan(18);
+select plan(21);
 
 -- =========================================================================
 -- Fixtures: two districts, one RSAMDIO, one admin per district, three
@@ -240,6 +240,36 @@ select throws_ok(
      values ('b0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000006', 'hello there') $$,
   'Only active users may post messages',
   'A pending user cannot post a message, even to a live topic'
+);
+reset role;
+
+-- =========================================================================
+-- 7) A plain member cannot read another user's role (or any other column)
+-- via a direct SELECT on profiles — this is the actual security boundary
+-- behind live-chat.html showing no role badge. The UI not rendering one
+-- is cosmetic; what actually stops someone with devtools from mapping
+-- sender ids to roles in one REST call
+-- (`profiles?select=id,role`) is profiles_select
+-- (00000000000004_rls_policies.sql) restricting SELECT to self / rsamdio
+-- / same-district active district_admin.
+-- =========================================================================
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000004","role":"authenticated"}';
+
+select is(
+  (select count(*)::int from public.profiles where id = 'a0000000-0000-0000-0000-000000000005'),
+  0,
+  'A plain member cannot see another active member''s row at all (role included), even in their own district'
+);
+select is(
+  (select count(*)::int from public.profiles where id = 'a0000000-0000-0000-0000-000000000002'),
+  0,
+  'A plain member cannot see their own district admin''s row either'
+);
+select is(
+  (select count(*)::int from public.profiles),
+  1,
+  'An unfiltered SELECT on profiles (the exact shape of profiles?select=id,role) returns only the caller''s own row'
 );
 reset role;
 
