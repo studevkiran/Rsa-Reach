@@ -30,7 +30,7 @@ insert into public.zones (id, number, name, description, countries) values
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"9a000000-0000-0000-0000-000000000002","role":"authenticated"}';
 select is(
-  (select count(*)::int from public.zones),
+  (select count(*)::int from public.zones where number = 999),
   1,
   'An active plain user can select from zones'
 );

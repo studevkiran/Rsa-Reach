@@ -440,6 +440,16 @@
         btn.textContent = original;
       }
     }
+    // "Zone {number} — {name}" everywhere, EXCEPT when name is just the
+    // literal "Zone {number}" again (some real MDIO zones genuinely have
+    // no distinct proper name beyond their number) — otherwise it renders
+    // as a redundant "Zone 4 — Zone 4". Returns raw text; callers wrap in
+    // escapeHtml() themselves when building innerHTML (not needed for a
+    // plain .textContent assignment).
+    function zoneHeading(zone) {
+      const base = `Zone ${zone.number}`;
+      return zone.name && zone.name !== base ? `${base} — ${zone.name}` : base;
+    }
     // Coarse "how stale is this" string alongside the absolute timestamp —
     // data_updated_at's whole point is surfacing staleness at a glance.
     function relativeAge(iso) {
@@ -659,7 +669,7 @@
       for (const zone of zonesCache) {
         const list = districtsByZone.get(zone.id);
         if (!list || list.length === 0) continue;
-        html += zoneHeaderHtml(zone.id, `Zone ${zone.number} — ${zone.name}`, list.length);
+        html += zoneHeaderHtml(zone.id, zoneHeading(zone), list.length);
         for (const d of list) {
           html += districtRowHtml(d, zone.id);
           const c = countsFor(d);
@@ -750,7 +760,7 @@
     function renderDistrictProfileHeader(d) {
       document.getElementById('district-detail-name').textContent = d ? d.name : '';
       const zone = d?.zone_id ? zonesCache.find((z) => z.id === d.zone_id) : null;
-      document.getElementById('district-detail-zone').textContent = zone ? `Zone ${zone.number} — ${zone.name}` : 'Unassigned zone';
+      document.getElementById('district-detail-zone').textContent = zone ? zoneHeading(zone) : 'Unassigned zone';
       document.getElementById('district-detail-drr').textContent = d?.drr_name || '—';
       document.getElementById('district-detail-clubs').textContent = d?.club_count ?? '—';
       document.getElementById('district-detail-country').textContent = d?.country || '—';
@@ -1108,7 +1118,7 @@
         const age = relativeAge(z.data_updated_at);
         return `
           <button data-zone="${z.id}" class="zone-card-btn text-left bg-white rounded-2xl border border-hairline p-4 hover:border-primary transition">
-            <p class="font-bold text-ink">Zone ${z.number} — ${escapeHtml(z.name)}</p>
+            <p class="font-bold text-ink">${escapeHtml(zoneHeading(z))}</p>
             ${z.description ? `<p class="text-xs text-muted mt-1 line-clamp-2">${escapeHtml(z.description)}</p>` : ''}
             <div class="flex items-center gap-2 mt-3 text-[11px] text-muted">
               <span>${districtCounts.get(z.id) || 0} district${(districtCounts.get(z.id) || 0) === 1 ? '' : 's'}</span>
@@ -1220,7 +1230,7 @@
           return;
         }
         zone = data;
-        document.getElementById('zone-detail-name').textContent = `Zone ${zone.number} — ${zone.name}`;
+        document.getElementById('zone-detail-name').textContent = zoneHeading(zone);
         document.getElementById('zone-detail-description').textContent = zone.description || '';
         document.getElementById('zone-detail-countries').textContent = (zone.countries && zone.countries.length) ? zone.countries.join(', ') : '—';
         const age = relativeAge(zone.data_updated_at);
@@ -1245,7 +1255,7 @@
       const list = document.getElementById('zone-detail-districts');
       if (districtsInZone.length === 0) { list.innerHTML = '<p class="text-sm text-muted">No districts here yet.</p>'; return; }
 
-      const zoneOpts = '<option value="">— Unassigned —</option>' + zonesCache.map((z) => `<option value="${z.id}">Zone ${z.number} — ${escapeHtml(z.name)}</option>`).join('');
+      const zoneOpts = '<option value="">— Unassigned —</option>' + zonesCache.map((z) => `<option value="${z.id}">${escapeHtml(zoneHeading(z))}</option>`).join('');
       list.innerHTML = districtsInZone.map((d) => `
         <div class="bg-white rounded-xl border border-hairline p-3 flex items-center gap-3 flex-wrap">
           <div class="min-w-0 flex-1">
