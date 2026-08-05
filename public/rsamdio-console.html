@@ -110,6 +110,24 @@
     .profile-stat-value { display: block; font-size: 14px; font-weight: 700; color: #1E293B; margin-top: 2px; }
 
     .zones-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+
+    /* ===== Platform-wide list (opened from a TOTAL row count) ===== */
+    .platform-wrap { overflow-x: auto; }
+    .platform-table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 900px; }
+    .platform-table th, .platform-table td { padding: 10px 14px; text-align: left; }
+    .platform-table thead th {
+      font-size: 11px; text-transform: uppercase; letter-spacing: .03em; color: #8A7883;
+      font-weight: 700; border-bottom: 1px solid #ECD9E3; cursor: pointer; user-select: none; white-space: nowrap;
+    }
+    .platform-table thead th:hover { color: #1E293B; }
+    .platform-table tbody tr { border-bottom: 1px solid #F3ECEE; }
+    .platform-table tbody tr:last-child { border-bottom: none; }
+    .platform-table tbody tr:hover { background: #FBF3F7; }
+    .platform-link {
+      background: none; border: none; padding: 0; font: inherit; color: #D41367;
+      text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+    }
+    .platform-link:hover { color: #AE0F55; }
   </style>
 </head>
 <body class="min-h-screen">
@@ -254,6 +272,25 @@
         <div id="zone-detail-districts" class="space-y-2"><p class="text-sm text-muted">Loading…</p></div>
       </div>
 
+      <!-- ===== Platform-wide list (drill-down from a TOTAL row count) ===== -->
+      <div id="view-platform-list" class="admin-view hidden">
+        <button id="platform-list-back" class="text-xs font-semibold text-muted hover:text-primary mb-4">← Back to Districts</button>
+        <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+          <h1 id="platform-list-title" class="text-xl font-bold text-ink"></h1>
+          <input id="platform-list-filter" type="text" placeholder="Filter by name, email, or district…" class="px-4 py-2 rounded-xl border border-hairline text-sm w-72" />
+        </div>
+        <div class="platform-wrap bg-white rounded-2xl border border-hairline">
+          <table class="platform-table">
+            <thead>
+              <tr id="platform-list-header"></tr>
+            </thead>
+            <tbody id="platform-list-body">
+              <tr><td class="px-4 py-3 text-muted">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       <!-- ===== Denylist ===== -->
       <div id="view-denylist" class="admin-view hidden">
         <h1 class="text-xl font-bold text-ink mb-4">Denylist</h1>
@@ -390,8 +427,8 @@
             <input id="zone-number" type="number" min="1" required class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
           </div>
           <div class="col-span-2">
-            <label class="block text-[10px] font-bold uppercase text-muted mb-1">Name</label>
-            <input id="zone-name" type="text" required maxlength="200" class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
+            <label class="block text-[10px] font-bold uppercase text-muted mb-1">Name (optional)</label>
+            <input id="zone-name" type="text" maxlength="200" placeholder="Leave blank if this zone has no distinct name" class="w-full px-3 py-2 rounded-lg border border-hairline text-sm" />
           </div>
         </div>
         <div>
@@ -478,10 +515,12 @@
       supabase.channel('rsamdio-profiles').on('postgres_changes', { event: '*', schema: 'public', table: 'profiles' }, async () => {
         await loadMatrix();
         if (currentDistrictId) refreshDistrictDetailSections(currentDistrictId);
+        if (currentPlatformCategory) loadPlatformList();
       }).subscribe();
       supabase.channel('rsamdio-topics').on('postgres_changes', { event: '*', schema: 'public', table: 'topics' }, async () => {
         await loadMatrix();
         if (currentDistrictId) loadDistrictTopics(currentDistrictId);
+        if (currentPlatformCategory === 'topics') loadPlatformList();
       }).subscribe();
       supabase.channel('rsamdio-districts').on('postgres_changes', { event: '*', schema: 'public', table: 'districts' }, async () => {
         await loadMatrix();
@@ -500,6 +539,7 @@
     // ===== Sidebar / view switching =====
     let currentDistrictId = null;
     let currentZoneId; // undefined = not viewing a zone; null = viewing "Unassigned"; uuid = a real zone
+    let currentPlatformCategory = null; // 'active' | 'pending' | 'suspended' | 'edits' | 'topics' | null
     const SIDEBAR_COLLAPSED_KEY = 'rsamdio-sidebar-collapsed';
 
     function wireSidebar() {
@@ -530,6 +570,7 @@
       document.querySelectorAll('.admin-nav-item[data-view]').forEach((btn) => btn.classList.toggle('active', btn.dataset.view === view));
       if (view !== 'district-detail') currentDistrictId = null;
       if (view !== 'zone-detail') currentZoneId = undefined;
+      if (view !== 'platform-list') currentPlatformCategory = null;
       window.scrollTo(0, 0);
     }
 
@@ -560,6 +601,14 @@
       const cls = extraClass || '';
       if (!count) return `<td class="${cls} mrz text-center text-muted">0</td>`;
       return `<td class="${cls} text-center"><button data-id="${districtId}" data-focus="${focus}" class="drill-num matrix-drill">${count}</button></td>`;
+    }
+    // TOTAL row cell — zero stays muted/non-clickable exactly like a
+    // per-district cell; a non-zero total opens the platform-wide list
+    // for that category (every district, every zone).
+    function totalCell(count, category, extraClass) {
+      const cls = extraClass || '';
+      if (!count) return `<td class="${cls} mrz text-center font-bold text-muted">${count}</td>`;
+      return `<td class="${cls} text-center"><button data-category="${category}" class="drill-num platform-total-drill">${count}</button></td>`;
     }
 
     async function loadMatrix() {
@@ -704,12 +753,13 @@
       totalRow.classList.remove('hidden');
       totalRow.innerHTML = `
         <td class="col-district font-bold text-ink">Total</td>
-        <td class="col-sub-first mrz text-center font-bold text-ink">${grandTotals.active}</td>
-        <td class="mrz text-center font-bold text-ink">${grandTotals.pending}</td>
-        <td class="mrz text-center font-bold text-ink">${grandTotals.suspended}</td>
-        <td class="mrz text-center font-bold text-ink">${grandTotals.edits}</td>
-        <td class="col-topics mrz text-center font-bold text-ink">${grandTotals.topics}</td>
+        ${totalCell(grandTotals.active, 'active', 'col-sub-first')}
+        ${totalCell(grandTotals.pending, 'pending')}
+        ${totalCell(grandTotals.suspended, 'suspended')}
+        ${totalCell(grandTotals.edits, 'edits')}
+        ${totalCell(grandTotals.topics, 'topics', 'col-topics')}
         <td class="col-admin text-muted">—</td>`;
+      totalRow.querySelectorAll('.platform-total-drill').forEach((btn) => btn.addEventListener('click', () => openPlatformList(btn.dataset.category)));
 
       tbody.querySelectorAll('.district-name-btn').forEach((btn) => btn.addEventListener('click', () => {
         currentDistrictId = btn.dataset.id;
@@ -747,6 +797,273 @@
         errorBox.textContent = err.message || 'Could not create district.';
         errorBox.classList.remove('hidden');
       }
+    });
+
+    // ===== Platform-wide lists (opened from a TOTAL row count) =====
+    // Restores the cross-district lookup lost when the old global Members
+    // tab was removed — one category at a time, every district/zone.
+    const PLATFORM_CATEGORIES = {
+      active:    { title: 'All Active Members',       extraKey: null,                   extraLabel: null },
+      pending:   { title: 'All Pending Requests',      extraKey: 'created_at',           extraLabel: 'Requested at' },
+      suspended: { title: 'All Suspended Members',     extraKey: null,                   extraLabel: null },
+      edits:     { title: 'All Pending Profile Edits', extraKey: 'pending_submitted_at', extraLabel: 'Submitted at' },
+      topics:    { title: 'All Pending Topic Requests',extraKey: 'title',                extraLabel: 'Topic' },
+    };
+    const PLATFORM_BASE_COLUMNS = [
+      { key: 'name', label: 'Name' },
+      { key: 'email', label: 'Email' },
+      { key: 'districtName', label: 'District' },
+      { key: 'zoneSortLabel', label: 'Zone' },
+      { key: 'status', label: 'Status' },
+      { key: 'violations', label: 'Violations' },
+    ];
+
+    let platformListRows = [];
+    let platformSort = { key: 'name', dir: 'asc' };
+    let platformFilterText = '';
+
+    function zoneCellLabel(zoneNumber, zoneName) {
+      if (zoneNumber == null) return 'Unassigned';
+      const base = `Zone ${zoneNumber}`;
+      return zoneName && zoneName !== base ? `${base} — ${zoneName}` : base;
+    }
+
+    async function fetchPlatformRows(category) {
+      if (category === 'topics') {
+        const { data, error } = await supabase
+          .from('topics')
+          .select('id, title, description, created_at, requester:profiles!topics_requested_by_fkey(id, display_name, email, district:districts(id, name, zone:zones(id, number, name)))')
+          .eq('status', 'pending')
+          .order('created_at', { ascending: true });
+        if (error) throw error;
+        return (data || [])
+          .filter((t) => t.requester?.district?.id)
+          .map((t) => ({
+            id: t.id,
+            name: t.requester?.display_name || 'Unknown',
+            email: t.requester?.email || '',
+            districtId: t.requester.district.id,
+            districtName: t.requester.district.name,
+            zoneId: t.requester.district.zone?.id ?? null,
+            zoneNumber: t.requester.district.zone?.number ?? null,
+            zoneName: t.requester.district.zone?.name ?? null,
+            zoneSortLabel: zoneCellLabel(t.requester.district.zone?.number ?? null, t.requester.district.zone?.name ?? null),
+            status: 'pending',
+            violations: null,
+            extra: t.title,
+            extraSortValue: t.created_at,
+          }));
+      }
+
+      let query = supabase
+        .from('profiles')
+        .select('id, display_name, email, status, violation_count, created_at, pending_submitted_at, district:districts(id, name, zone:zones(id, number, name))')
+        .not('district_id', 'is', null);
+      if (category === 'active') query = query.eq('status', 'active');
+      else if (category === 'pending') query = query.eq('status', 'pending');
+      else if (category === 'suspended') query = query.eq('status', 'suspended');
+      else if (category === 'edits') query = query.not('pending_submitted_at', 'is', null);
+
+      const { data, error } = await query;
+      if (error) throw error;
+      return (data || []).map((p) => ({
+        id: p.id,
+        name: p.display_name || p.email,
+        email: p.email,
+        districtId: p.district?.id ?? null,
+        districtName: p.district?.name || '—',
+        zoneId: p.district?.zone?.id ?? null,
+        zoneNumber: p.district?.zone?.number ?? null,
+        zoneName: p.district?.zone?.name ?? null,
+        zoneSortLabel: zoneCellLabel(p.district?.zone?.number ?? null, p.district?.zone?.name ?? null),
+        status: p.status,
+        violations: p.violation_count || 0,
+        extra: category === 'pending' ? p.created_at : category === 'edits' ? p.pending_submitted_at : null,
+        extraSortValue: category === 'pending' ? p.created_at : category === 'edits' ? p.pending_submitted_at : null,
+      }));
+    }
+
+    async function openPlatformList(category) {
+      currentPlatformCategory = category;
+      platformSort = { key: 'name', dir: 'asc' };
+      platformFilterText = '';
+      document.getElementById('platform-list-filter').value = '';
+      document.getElementById('platform-list-title').textContent = PLATFORM_CATEGORIES[category].title;
+      setView('platform-list');
+      await loadPlatformList();
+    }
+
+    async function loadPlatformList() {
+      const body = document.getElementById('platform-list-body');
+      const colCount = PLATFORM_BASE_COLUMNS.length + (PLATFORM_CATEGORIES[currentPlatformCategory].extraKey ? 1 : 0) + 1;
+      body.innerHTML = `<tr><td colspan="${colCount}" class="px-4 py-3 text-muted">Loading…</td></tr>`;
+      try {
+        platformListRows = await fetchPlatformRows(currentPlatformCategory);
+      } catch (err) {
+        body.innerHTML = `<tr><td colspan="${colCount}" class="px-4 py-3 text-red-600">${escapeHtml(err.message)}</td></tr>`;
+        return;
+      }
+      renderPlatformHeader();
+      renderPlatformList();
+    }
+
+    function renderPlatformHeader() {
+      const cfg = PLATFORM_CATEGORIES[currentPlatformCategory];
+      const columns = [...PLATFORM_BASE_COLUMNS];
+      if (cfg.extraKey) columns.push({ key: 'extraSortValue', label: cfg.extraLabel });
+      const header = document.getElementById('platform-list-header');
+      header.innerHTML = columns.map((c) => {
+        const arrow = platformSort.key === c.key ? (platformSort.dir === 'asc' ? ' ▲' : ' ▼') : '';
+        return `<th data-sort-key="${c.key}">${escapeHtml(c.label)}${arrow}</th>`;
+      }).join('') + '<th>Actions</th>';
+      header.querySelectorAll('th[data-sort-key]').forEach((th) => th.addEventListener('click', () => {
+        const key = th.dataset.sortKey;
+        if (platformSort.key === key) platformSort.dir = platformSort.dir === 'asc' ? 'desc' : 'asc';
+        else platformSort = { key, dir: 'asc' };
+        renderPlatformHeader();
+        renderPlatformList();
+      }));
+    }
+
+    function comparePlatformRows(a, b, key, dir) {
+      let av = a[key], bv = b[key];
+      if (av == null) av = '';
+      if (bv == null) bv = '';
+      const cmp = (typeof av === 'number' && typeof bv === 'number') ? av - bv : String(av).localeCompare(String(bv));
+      return dir === 'asc' ? cmp : -cmp;
+    }
+
+    function renderPlatformList() {
+      const cfg = PLATFORM_CATEGORIES[currentPlatformCategory];
+      const filterLower = platformFilterText.trim().toLowerCase();
+      let rows = platformListRows.filter((r) => !filterLower
+        || (r.name || '').toLowerCase().includes(filterLower)
+        || (r.email || '').toLowerCase().includes(filterLower)
+        || (r.districtName || '').toLowerCase().includes(filterLower));
+      rows = rows.slice().sort((a, b) => comparePlatformRows(a, b, platformSort.key, platformSort.dir));
+
+      const body = document.getElementById('platform-list-body');
+      const colCount = PLATFORM_BASE_COLUMNS.length + (cfg.extraKey ? 1 : 0) + 1;
+      if (rows.length === 0) {
+        body.innerHTML = `<tr><td colspan="${colCount}" class="px-4 py-3 text-muted">Nothing here.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = rows.map((r) => {
+        const districtCell = `<button data-district="${r.districtId}" class="platform-link platform-district-link">${escapeHtml(r.districtName)}</button>`;
+        const zoneCell = `<button data-zone="${r.zoneId || ''}" class="platform-link platform-zone-link">${escapeHtml(zoneCellLabel(r.zoneNumber, r.zoneName))}</button>`;
+        let extraCell = '';
+        if (cfg.extraKey === 'title') extraCell = `<td class="max-w-xs truncate" title="${escapeHtml(r.extra || '')}">${escapeHtml(r.extra || '')}</td>`;
+        else if (cfg.extraKey) extraCell = `<td class="text-xs text-muted whitespace-nowrap">${r.extra ? formatTimestamp(r.extra) : '—'}</td>`;
+
+        return `
+          <tr>
+            <td class="font-semibold text-ink">${escapeHtml(r.name)}</td>
+            <td class="text-muted">${escapeHtml(r.email)}</td>
+            <td>${districtCell}</td>
+            <td>${zoneCell}</td>
+            <td>${r.status ? escapeHtml(r.status) : '—'}</td>
+            <td class="mrz">${r.violations ?? '—'}</td>
+            ${extraCell}
+            <td>${platformActionsHtml(r)}</td>
+          </tr>`;
+      }).join('');
+
+      body.querySelectorAll('.platform-district-link').forEach((btn) => btn.addEventListener('click', () => {
+        currentDistrictId = btn.dataset.district;
+        setView('district-detail');
+        loadDistrictDetail(btn.dataset.district, null);
+      }));
+      body.querySelectorAll('.platform-zone-link').forEach((btn) => btn.addEventListener('click', () => {
+        setView('zone-detail');
+        loadZoneDetail(btn.dataset.zone || null);
+      }));
+      wirePlatformActions(body);
+    }
+
+    function platformActionsHtml(r) {
+      if (currentPlatformCategory === 'pending') {
+        return `<div class="flex gap-3"><button data-uid="${r.id}" class="platform-approve-user-btn text-xs font-semibold text-primary hover:text-primary-dark">Approve</button><button data-uid="${r.id}" class="platform-reject-user-btn text-xs font-semibold text-muted hover:text-red-600">Reject</button></div>`;
+      }
+      if (currentPlatformCategory === 'suspended') {
+        return `<button data-uid="${r.id}" class="platform-clear-violations-btn text-xs font-semibold text-primary hover:text-primary-dark">Clear violations</button>`;
+      }
+      if (currentPlatformCategory === 'edits') {
+        return `<div class="flex gap-3"><button data-uid="${r.id}" class="platform-approve-edit-btn text-xs font-semibold text-primary hover:text-primary-dark">Approve</button><button data-uid="${r.id}" class="platform-reject-edit-btn text-xs font-semibold text-muted hover:text-red-600">Reject</button></div>`;
+      }
+      if (currentPlatformCategory === 'topics') {
+        return `<div class="flex gap-3"><button data-id="${r.id}" class="platform-approve-topic-btn text-xs font-semibold text-primary hover:text-primary-dark">Approve</button><button data-id="${r.id}" class="platform-reject-topic-btn text-xs font-semibold text-muted hover:text-red-600">Reject</button></div>`;
+      }
+      if (currentPlatformCategory === 'active') {
+        return `<button data-uid="${r.id}" class="platform-manage-btn text-xs font-semibold text-primary hover:text-primary-dark">Manage</button>`;
+      }
+      return '';
+    }
+
+    function wirePlatformActions(body) {
+      body.querySelectorAll('.platform-approve-user-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
+        const { data: result, error } = await supabase.rpc('approve_access_request', { p_profile_id: btn.dataset.uid });
+        if (error) throw error;
+        if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not approve.');
+        removePlatformRow(btn.dataset.uid);
+      })));
+      body.querySelectorAll('.platform-reject-user-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
+        const { data: result, error } = await supabase.rpc('reject_access_request', { p_profile_id: btn.dataset.uid });
+        if (error) throw error;
+        if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not reject.');
+        removePlatformRow(btn.dataset.uid);
+      })));
+      body.querySelectorAll('.platform-clear-violations-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
+        const { data: result, error } = await supabase.rpc('clear_violation', { p_profile_id: btn.dataset.uid, p_reason: prompt('Reason (optional):') || null });
+        if (error) throw error;
+        if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not clear.');
+        removePlatformRow(btn.dataset.uid);
+      })));
+      body.querySelectorAll('.platform-approve-edit-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
+        const { data: result, error } = await supabase.rpc('approve_profile_edit', { p_profile_id: btn.dataset.uid });
+        if (error) throw error;
+        if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not approve.');
+        removePlatformRow(btn.dataset.uid);
+      })));
+      body.querySelectorAll('.platform-reject-edit-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
+        const reason = prompt('Reason for rejecting (optional):') || null;
+        const { data: result, error } = await supabase.rpc('reject_profile_edit', { p_profile_id: btn.dataset.uid, p_reason: reason });
+        if (error) throw error;
+        if (!result?.[0]?.ok) throw new Error(result?.[0]?.reason || 'Could not reject.');
+        removePlatformRow(btn.dataset.uid);
+      })));
+      body.querySelectorAll('.platform-approve-topic-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
+        const { error } = await supabase.from('topics').update({ status: 'live' }).eq('id', btn.dataset.id);
+        if (error) throw error;
+        removePlatformRow(btn.dataset.id);
+      })));
+      body.querySelectorAll('.platform-reject-topic-btn').forEach((btn) => btn.addEventListener('click', () => runAction(btn, async () => {
+        const { error } = await supabase.from('topics').update({ status: 'rejected' }).eq('id', btn.dataset.id);
+        if (error) throw error;
+        removePlatformRow(btn.dataset.id);
+      })));
+      body.querySelectorAll('.platform-manage-btn').forEach((btn) => btn.addEventListener('click', () => {
+        // Passing a cache entry with no `role` key forces openManageModal's
+        // own existing fallback fetch-by-id path — same mechanism the
+        // district-detail Active tab already relies on, reused as-is.
+        openManageModal(btn.dataset.uid, [{ id: btn.dataset.uid }], null);
+      }));
+    }
+
+    function removePlatformRow(id) {
+      platformListRows = platformListRows.filter((r) => r.id !== id);
+      renderPlatformList();
+      // Belt-and-suspenders, matching district-admin-save-btn/district-
+      // zone-move-btn elsewhere in this file: realtime normally refreshes
+      // the matrix on its own, but an action taken here shouldn't have to
+      // wait on it for the TOTAL row specifically to catch up.
+      loadMatrix();
+    }
+
+    document.getElementById('platform-list-back').addEventListener('click', () => setView('dashboard'));
+    document.getElementById('platform-list-filter').addEventListener('input', (e) => {
+      platformFilterText = e.target.value;
+      renderPlatformList();
     });
 
     // ===== District detail (drill-down) =====
@@ -1165,7 +1482,7 @@
       document.getElementById('zone-modal-title').textContent = 'Edit zone';
       document.getElementById('zone-modal-error').classList.add('hidden');
       document.getElementById('zone-number').value = zone.number;
-      document.getElementById('zone-name').value = zone.name;
+      document.getElementById('zone-name').value = zone.name || '';
       document.getElementById('zone-description').value = zone.description || '';
       document.getElementById('zone-countries').value = (zone.countries || []).join(', ');
       document.getElementById('zone-data-updated-at').value = zone.data_updated_at ? zone.data_updated_at.slice(0, 10) : '';
@@ -1181,7 +1498,7 @@
       errorBox.classList.add('hidden');
       const payload = {
         number: Number(document.getElementById('zone-number').value),
-        name: document.getElementById('zone-name').value.trim(),
+        name: document.getElementById('zone-name').value.trim() || null,
         description: document.getElementById('zone-description').value.trim() || null,
         countries: document.getElementById('zone-countries').value.split(',').map((s) => s.trim()).filter(Boolean),
         data_updated_at: document.getElementById('zone-data-updated-at').value ? new Date(document.getElementById('zone-data-updated-at').value).toISOString() : null,
