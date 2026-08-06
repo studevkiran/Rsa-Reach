@@ -60,7 +60,13 @@
     .admin-sidebar-footer { border-top: 1px solid #ECD9E3; padding-top: 12px; margin-top: 8px; display: flex; align-items: center; gap: 10px; white-space: nowrap; }
     .admin-sidebar-footer img { width: 32px; height: 32px; border-radius: 999px; flex-shrink: 0; background: #F3ECEE; }
 
-    .admin-main { flex: 1; min-width: 0; padding: 28px 32px 48px; max-width: 1100px; }
+    .admin-main { flex: 1; min-width: 0; padding: 28px 32px 48px; max-width: 1100px; transition: padding-left .15s ease; }
+    /* The reopen button is fixed at left:14/top:14, 30x30 — with the
+     * sidebar collapsed, that sits directly over admin-main's own
+     * top-left corner (where every drill-down view's "← Back" link
+     * lives), stealing its clicks. Push content clear of it instead of
+     * letting the two overlap. */
+    #app.sidebar-collapsed .admin-main { padding-left: 64px; }
 
     .drill-num {
       background: none; border: none; padding: 0; font: inherit;
@@ -80,15 +86,28 @@
     .matrix-table thead tr:first-child th { padding-bottom: 6px; }
     .matrix-table thead tr:last-child th { padding-top: 0; }
     .matrix-table .col-district { text-align: left; }
+    .matrix-table .col-zone { text-align: center; }
+    .matrix-table .col-add { width: 40px; }
     .matrix-table .col-sub-first, .matrix-table .col-topics, .matrix-table .col-admin { border-left: 1px solid #ECD9E3; }
-    .matrix-table tbody tr.zone-district-row { border-bottom: 1px solid #F3ECEE; }
-
-    .zone-header-row td { background: #FBF3F7; border-top: 1px solid #ECD9E3; border-bottom: 1px solid #ECD9E3; padding: 7px 16px; }
-    .zone-toggle-btn { display: flex; align-items: center; gap: 8px; background: none; border: none; cursor: pointer; font-weight: 700; font-size: 13px; color: #1E293B; text-align: left; width: 100%; }
-    .zone-toggle-icon { font-size: 10px; color: #8A7883; width: 10px; display: inline-block; }
-    .zone-toggle-count { font-weight: 600; font-size: 11px; color: #8A7883; margin-left: auto; }
-    .zone-subtotal-row td { background: #FAFAFA; border-bottom: 1px solid #ECD9E3; }
+    /* Border belongs on the cells, not the <tr> — a border set directly on
+     * a table row is silently dropped under border-collapse, which is why
+     * rows previously had no visible separator despite a rule existing. */
+    .matrix-table tbody td { border-bottom: 1px solid #ECD9E3; }
     .matrix-table tfoot tr { border-top: 2px solid #1E293B; }
+
+    .zone-cell-link {
+      background: none; border: none; padding: 2px 8px; font: inherit;
+      font-family: 'Space Mono', monospace; font-weight: 700; font-size: 12px;
+      color: #8A7883; background: #F3ECEE; border-radius: 999px; cursor: pointer;
+    }
+    .zone-cell-link:hover { color: #1E293B; background: #ECD9E3; }
+
+    .matrix-add-btn {
+      width: 26px; height: 26px; border-radius: 999px; background: #D41367;
+      color: #fff; border: none; font-size: 15px; font-weight: 700; line-height: 1;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .matrix-add-btn:hover { background: #AE0F55; }
 
     /* ===== District detail / zone detail: tabs + shared profile header ===== */
     .detail-tabs { display: flex; gap: 4px; border-bottom: 1px solid #ECD9E3; margin-bottom: 20px; overflow-x: auto; }
@@ -151,6 +170,7 @@
       <nav class="admin-nav">
         <button data-view="dashboard" class="admin-nav-item active">Districts</button>
         <button data-view="zones" class="admin-nav-item">Zones</button>
+        <a href="live-chat.html" class="admin-nav-item">Live Chat</a>
         <button data-view="denylist" class="admin-nav-item">Denylist</button>
         <button data-view="audit" class="admin-nav-item">Audit Log</button>
       </nav>
@@ -169,17 +189,18 @@
       <div id="view-dashboard" class="admin-view">
         <div class="flex items-center justify-between mb-4">
           <h1 class="text-xl font-bold text-ink">Districts</h1>
-          <button id="new-district-btn" class="w-7 h-7 rounded-full bg-primary hover:bg-primary-dark text-white text-base font-bold flex items-center justify-center transition shrink-0" aria-label="Create district">+</button>
         </div>
 
         <div class="matrix-wrap bg-white rounded-2xl border border-hairline">
           <table class="matrix-table">
             <thead>
               <tr>
+                <th rowspan="2" class="col-zone">Zone</th>
                 <th rowspan="2" class="col-district">RI District</th>
                 <th colspan="4" class="col-sub-first">Members</th>
                 <th rowspan="2" class="col-topics">Topics</th>
                 <th rowspan="2" class="col-admin">Admin</th>
+                <th rowspan="2" class="col-add"><button id="matrix-add-btn" class="matrix-add-btn" aria-label="Add zone, district, or invite a member">+</button></th>
               </tr>
               <tr>
                 <th class="col-sub-first">Active</th>
@@ -189,7 +210,7 @@
               </tr>
             </thead>
             <tbody id="matrix-body">
-              <tr><td colspan="7" class="px-4 py-3 text-muted">Loading…</td></tr>
+              <tr><td colspan="9" class="px-4 py-3 text-muted">Loading…</td></tr>
             </tbody>
             <tfoot>
               <tr id="matrix-total-row" class="hidden"></tr>
@@ -387,8 +408,43 @@
       <form id="new-district-form" class="space-y-3">
         <input id="new-district-name" type="text" required maxlength="200" placeholder="District name"
           class="w-full px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm" />
+        <div>
+          <label class="block text-[10px] font-bold uppercase text-muted mb-1">Zone (optional)</label>
+          <select id="new-district-zone" class="w-full px-4 py-2.5 rounded-xl border border-hairline focus:border-primary focus:outline-none text-sm bg-white"></select>
+        </div>
         <button type="submit" class="w-full bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2.5 rounded-xl transition">Create</button>
       </form>
+    </div>
+  </div>
+
+  <!-- ===== "+" menu: New Zone / New District / Invite Member ===== -->
+  <div id="matrix-add-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-ink text-lg">Add…</h3>
+        <button type="button" id="matrix-add-modal-close" class="text-muted hover:text-ink text-lg leading-none">✕</button>
+      </div>
+      <div class="space-y-2">
+        <button id="matrix-add-zone-btn" class="w-full text-left bg-surface hover:bg-hairline text-ink text-sm font-semibold py-2.5 px-4 rounded-xl transition">New Zone</button>
+        <button id="matrix-add-district-btn" class="w-full text-left bg-surface hover:bg-hairline text-ink text-sm font-semibold py-2.5 px-4 rounded-xl transition">New District</button>
+        <button id="matrix-add-invite-btn" class="w-full text-left bg-surface hover:bg-hairline text-ink text-sm font-semibold py-2.5 px-4 rounded-xl transition">Invite Member</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Invite member: no email is sent, just a copyable sign-in link ===== -->
+  <div id="invite-member-modal" class="hidden fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl max-w-sm w-full p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="font-bold text-ink text-lg">Invite a member</h3>
+        <button type="button" id="invite-member-modal-close" class="text-muted hover:text-ink text-lg leading-none">✕</button>
+      </div>
+      <p class="text-sm text-body mb-3">RSA Reach doesn't send invite emails. Share this link — once they sign in with Google and request access, they'll show up as Pending in their district.</p>
+      <div class="flex gap-2">
+        <input id="invite-member-link" type="text" readonly class="flex-1 px-3 py-2 rounded-lg border border-hairline text-sm bg-surface" />
+        <button id="invite-member-copy-btn" type="button" class="text-xs font-semibold text-primary hover:text-primary-dark px-3 py-2 rounded-lg border border-hairline shrink-0">Copy</button>
+      </div>
+      <p id="invite-member-copied" class="hidden text-[11px] text-primary mt-2">✓ Copied to clipboard.</p>
     </div>
   </div>
 
@@ -545,18 +601,22 @@
     function wireSidebar() {
       const sidebar = document.getElementById('sidebar');
       const reopenBtn = document.getElementById('sidebar-reopen-btn');
+      const app = document.getElementById('app');
       if (localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === '1') {
         sidebar.classList.add('collapsed');
         reopenBtn.classList.remove('hidden');
+        app.classList.add('sidebar-collapsed');
       }
       document.getElementById('sidebar-collapse-btn').addEventListener('click', () => {
         sidebar.classList.add('collapsed');
         reopenBtn.classList.remove('hidden');
+        app.classList.add('sidebar-collapsed');
         localStorage.setItem(SIDEBAR_COLLAPSED_KEY, '1');
       });
       reopenBtn.addEventListener('click', () => {
         sidebar.classList.remove('collapsed');
         reopenBtn.classList.add('hidden');
+        app.classList.remove('sidebar-collapsed');
         localStorage.setItem(SIDEBAR_COLLAPSED_KEY, '0');
       });
       document.querySelectorAll('.admin-nav-item[data-view]').forEach((btn) => btn.addEventListener('click', () => setView(btn.dataset.view)));
@@ -589,13 +649,11 @@
       el.classList.toggle('hidden', !count);
     }
 
-    // ===== Districts matrix, grouped by zone =====
+    // ===== Districts matrix — flat list sorted by zone, then district =====
     let districtsCache = [];
     let zonesCache = [];
     let districtAdminsCache = new Map();
     let pendingTopicsCache = [];
-    const UNASSIGNED_KEY = 'unassigned';
-    const ZONE_COLLAPSE_PREFIX = 'rsamdio-zone-collapsed-';
 
     function countCell(count, districtId, focus, extraClass) {
       const cls = extraClass || '';
@@ -610,6 +668,9 @@
       if (!count) return `<td class="${cls} mrz text-center font-bold text-muted">${count}</td>`;
       return `<td class="${cls} text-center"><button data-category="${category}" class="drill-num platform-total-drill">${count}</button></td>`;
     }
+    function zoneShortLabel(zoneNumber) {
+      return zoneNumber == null ? '—' : `Z${zoneNumber}`;
+    }
 
     async function loadMatrix() {
       const [{ data: districts }, { data: allProfiles }, { data: pendingTopics }, { data: zones }] = await Promise.all([
@@ -622,6 +683,7 @@
       zonesCache = zones || [];
       pendingTopicsCache = pendingTopics || [];
       const profiles = allProfiles || [];
+      const zonesById = new Map(zonesCache.map((z) => [z.id, z]));
 
       const activeCounts = new Map(), pendingCounts = new Map(), suspendedCounts = new Map(), editCounts = new Map(), topicCounts = new Map(), districtAdmins = new Map();
       for (const p of profiles) {
@@ -646,7 +708,7 @@
       const totalRow = document.getElementById('matrix-total-row');
 
       if (districtsCache.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" class="px-4 py-3 text-muted">No districts yet — click + above to create one.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" class="px-4 py-3 text-muted">No districts yet — click + in the table header to create one.</td></tr>';
         totalRow.classList.add('hidden');
         return;
       }
@@ -660,12 +722,14 @@
           topics: topicCounts.get(d.id) || 0,
         };
       }
-      function districtRowHtml(d, groupKey) {
+      function districtRowHtml(d) {
         const c = countsFor(d);
+        const zone = d.zone_id ? zonesById.get(d.zone_id) : null;
         const admins = districtAdmins.get(d.id) || [];
         const adminLabel = admins.length ? escapeHtml(admins.map((a) => a.display_name || a.email).join(', ')) : '+';
         return `
-          <tr class="zone-district-row" data-zone-group="${groupKey}">
+          <tr>
+            <td class="col-zone"><button data-zone="${d.zone_id || ''}" class="zone-cell-link matrix-zone-link">${zoneShortLabel(zone?.number)}</button></td>
             <td class="col-district"><button data-id="${d.id}" class="district-name-btn font-semibold text-ink hover:text-primary hover:underline text-left cursor-pointer">${escapeHtml(d.name)}</button></td>
             ${countCell(c.active, d.id, 'active', 'col-sub-first')}
             ${countCell(c.pending, d.id, 'pending')}
@@ -673,92 +737,40 @@
             ${countCell(c.edits, d.id, 'edits')}
             ${countCell(c.topics, d.id, 'topics', 'col-topics')}
             <td class="col-admin"><button data-id="${d.id}" data-name="${escapeHtml(d.name)}" class="admin-cell-btn font-semibold ${admins.length ? 'text-ink hover:text-primary' : 'text-primary hover:text-primary-dark'}">${adminLabel}</button></td>
-          </tr>`;
-      }
-      function subtotalRowHtml(groupKey, districtsInGroup) {
-        const sums = { active: 0, pending: 0, suspended: 0, edits: 0, topics: 0 };
-        for (const d of districtsInGroup) {
-          const c = countsFor(d);
-          sums.active += c.active; sums.pending += c.pending; sums.suspended += c.suspended; sums.edits += c.edits; sums.topics += c.topics;
-        }
-        return `
-          <tr class="zone-subtotal-row" data-zone-group="${groupKey}">
-            <td class="col-district text-xs font-semibold text-muted pl-8">Subtotal</td>
-            <td class="col-sub-first mrz text-center text-xs font-semibold text-muted">${sums.active}</td>
-            <td class="mrz text-center text-xs font-semibold text-muted">${sums.pending}</td>
-            <td class="mrz text-center text-xs font-semibold text-muted">${sums.suspended}</td>
-            <td class="mrz text-center text-xs font-semibold text-muted">${sums.edits}</td>
-            <td class="col-topics mrz text-center text-xs font-semibold text-muted">${sums.topics}</td>
-            <td class="col-admin"></td>
-          </tr>`;
-      }
-      function zoneHeaderHtml(groupKey, label, districtCount) {
-        const collapsed = sessionStorage.getItem(ZONE_COLLAPSE_PREFIX + groupKey) === '1';
-        return `
-          <tr class="zone-header-row">
-            <td colspan="7">
-              <button class="zone-toggle-btn" data-zone-group="${groupKey}">
-                <span class="zone-toggle-icon">${collapsed ? '▸' : '▾'}</span>
-                <span>${escapeHtml(label)}</span>
-                <span class="zone-toggle-count">${districtCount} district${districtCount === 1 ? '' : 's'}</span>
-              </button>
-            </td>
+            <td class="col-add"></td>
           </tr>`;
       }
 
-      const districtsByZone = new Map();
-      for (const d of districtsCache) {
-        const key = d.zone_id || UNASSIGNED_KEY;
-        if (!districtsByZone.has(key)) districtsByZone.set(key, []);
-        districtsByZone.get(key).push(d);
-      }
+      // No dedicated "district number" column exists — names are
+      // consistently "RI District NNNN" (fixed-width digits), so a plain
+      // name sort already matches numeric order within a zone.
+      const sortedDistricts = districtsCache.slice().sort((a, b) => {
+        const zoneA = a.zone_id ? (zonesById.get(a.zone_id)?.number ?? Infinity) : Infinity;
+        const zoneB = b.zone_id ? (zonesById.get(b.zone_id)?.number ?? Infinity) : Infinity;
+        if (zoneA !== zoneB) return zoneA - zoneB;
+        return a.name.localeCompare(b.name);
+      });
 
       const grandTotals = { active: 0, pending: 0, suspended: 0, edits: 0, topics: 0 };
       let html = '';
-      for (const zone of zonesCache) {
-        const list = districtsByZone.get(zone.id);
-        if (!list || list.length === 0) continue;
-        html += zoneHeaderHtml(zone.id, zoneHeading(zone), list.length);
-        for (const d of list) {
-          html += districtRowHtml(d, zone.id);
-          const c = countsFor(d);
-          grandTotals.active += c.active; grandTotals.pending += c.pending; grandTotals.suspended += c.suspended; grandTotals.edits += c.edits; grandTotals.topics += c.topics;
-        }
-        html += subtotalRowHtml(zone.id, list);
-      }
-      const unassigned = districtsByZone.get(UNASSIGNED_KEY);
-      if (unassigned && unassigned.length > 0) {
-        html += zoneHeaderHtml(UNASSIGNED_KEY, 'Unassigned', unassigned.length);
-        for (const d of unassigned) {
-          html += districtRowHtml(d, UNASSIGNED_KEY);
-          const c = countsFor(d);
-          grandTotals.active += c.active; grandTotals.pending += c.pending; grandTotals.suspended += c.suspended; grandTotals.edits += c.edits; grandTotals.topics += c.topics;
-        }
-        html += subtotalRowHtml(UNASSIGNED_KEY, unassigned);
+      for (const d of sortedDistricts) {
+        html += districtRowHtml(d);
+        const c = countsFor(d);
+        grandTotals.active += c.active; grandTotals.pending += c.pending; grandTotals.suspended += c.suspended; grandTotals.edits += c.edits; grandTotals.topics += c.topics;
       }
       tbody.innerHTML = html;
 
-      document.querySelectorAll('.zone-toggle-btn').forEach((btn) => {
-        const key = btn.dataset.zoneGroup;
-        const collapsed = sessionStorage.getItem(ZONE_COLLAPSE_PREFIX + key) === '1';
-        tbody.querySelectorAll(`tr.zone-district-row[data-zone-group="${key}"]`).forEach((row) => row.classList.toggle('hidden', collapsed));
-        btn.addEventListener('click', () => {
-          const nowCollapsed = sessionStorage.getItem(ZONE_COLLAPSE_PREFIX + key) !== '1';
-          sessionStorage.setItem(ZONE_COLLAPSE_PREFIX + key, nowCollapsed ? '1' : '0');
-          tbody.querySelectorAll(`tr.zone-district-row[data-zone-group="${key}"]`).forEach((row) => row.classList.toggle('hidden', nowCollapsed));
-          btn.querySelector('.zone-toggle-icon').textContent = nowCollapsed ? '▸' : '▾';
-        });
-      });
-
       totalRow.classList.remove('hidden');
       totalRow.innerHTML = `
+        <td class="col-zone"></td>
         <td class="col-district font-bold text-ink">Total</td>
         ${totalCell(grandTotals.active, 'active', 'col-sub-first')}
         ${totalCell(grandTotals.pending, 'pending')}
         ${totalCell(grandTotals.suspended, 'suspended')}
         ${totalCell(grandTotals.edits, 'edits')}
         ${totalCell(grandTotals.topics, 'topics', 'col-topics')}
-        <td class="col-admin text-muted">—</td>`;
+        <td class="col-admin text-muted">—</td>
+        <td class="col-add"></td>`;
       totalRow.querySelectorAll('.platform-total-drill').forEach((btn) => btn.addEventListener('click', () => openPlatformList(btn.dataset.category)));
 
       tbody.querySelectorAll('.district-name-btn').forEach((btn) => btn.addEventListener('click', () => {
@@ -772,16 +784,21 @@
         loadDistrictDetail(btn.dataset.id, btn.dataset.focus);
       }));
       tbody.querySelectorAll('.admin-cell-btn').forEach((btn) => btn.addEventListener('click', () => openDistrictAdminModal(btn.dataset.id, btn.dataset.name)));
+      tbody.querySelectorAll('.matrix-zone-link').forEach((btn) => btn.addEventListener('click', () => {
+        setView('zone-detail');
+        loadZoneDetail(btn.dataset.zone || null);
+      }));
     }
 
     // ---- New district modal ----
     function openNewDistrictModal() {
       document.getElementById('new-district-error').classList.add('hidden');
       document.getElementById('new-district-name').value = '';
+      const zoneSelect = document.getElementById('new-district-zone');
+      zoneSelect.innerHTML = '<option value="">Unassigned</option>' + zonesCache.map((z) => `<option value="${z.id}">${escapeHtml(zoneHeading(z))}</option>`).join('');
       document.getElementById('new-district-modal').classList.remove('hidden');
     }
     function closeNewDistrictModal() { document.getElementById('new-district-modal').classList.add('hidden'); }
-    document.getElementById('new-district-btn').addEventListener('click', openNewDistrictModal);
     document.getElementById('new-district-modal-close').addEventListener('click', closeNewDistrictModal);
     document.getElementById('new-district-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -789,14 +806,55 @@
       errorBox.classList.add('hidden');
       const name = document.getElementById('new-district-name').value.trim();
       if (!name) return;
+      const zoneId = document.getElementById('new-district-zone').value || null;
       try {
-        const { error } = await supabase.from('districts').insert({ name });
+        const { error } = await supabase.from('districts').insert({ name, zone_id: zoneId });
         if (error) throw error;
         closeNewDistrictModal();
       } catch (err) {
         errorBox.textContent = err.message || 'Could not create district.';
         errorBox.classList.remove('hidden');
       }
+    });
+
+    // ---- "+" menu: New Zone / New District / Invite Member ----
+    document.getElementById('matrix-add-btn').addEventListener('click', () => {
+      document.getElementById('matrix-add-modal').classList.remove('hidden');
+    });
+    document.getElementById('matrix-add-modal-close').addEventListener('click', () => {
+      document.getElementById('matrix-add-modal').classList.add('hidden');
+    });
+    document.getElementById('matrix-add-zone-btn').addEventListener('click', () => {
+      document.getElementById('matrix-add-modal').classList.add('hidden');
+      openNewZoneModal();
+    });
+    document.getElementById('matrix-add-district-btn').addEventListener('click', () => {
+      document.getElementById('matrix-add-modal').classList.add('hidden');
+      openNewDistrictModal();
+    });
+    document.getElementById('matrix-add-invite-btn').addEventListener('click', () => {
+      document.getElementById('matrix-add-modal').classList.add('hidden');
+      openInviteMemberModal();
+    });
+
+    // ---- Invite member: no email sent, just a copyable sign-in link ----
+    function openInviteMemberModal() {
+      document.getElementById('invite-member-link').value = `${window.location.origin}/index.html`;
+      document.getElementById('invite-member-copied').classList.add('hidden');
+      document.getElementById('invite-member-modal').classList.remove('hidden');
+    }
+    document.getElementById('invite-member-modal-close').addEventListener('click', () => {
+      document.getElementById('invite-member-modal').classList.add('hidden');
+    });
+    document.getElementById('invite-member-copy-btn').addEventListener('click', async () => {
+      const input = document.getElementById('invite-member-link');
+      input.select();
+      try {
+        await navigator.clipboard.writeText(input.value);
+      } catch {
+        document.execCommand('copy');
+      }
+      document.getElementById('invite-member-copied').classList.remove('hidden');
     });
 
     // ===== Platform-wide lists (opened from a TOTAL row count) =====
@@ -817,6 +875,25 @@
       { key: 'status', label: 'Status' },
       { key: 'violations', label: 'Violations' },
     ];
+    // Profile edits aren't "members" — status/violations are irrelevant
+    // here, and what actually matters (the Was/Now diff) isn't a member
+    // field at all, so this view gets its own column set instead of
+    // PLATFORM_BASE_COLUMNS + one extra column.
+    const PLATFORM_EDIT_COLUMNS = [
+      { key: 'name', label: 'Name' },
+      { key: 'districtName', label: 'District' },
+      { key: 'zoneSortLabel', label: 'Zone' },
+      { key: 'currentLine', label: 'Current value' },
+      { key: 'proposedLine', label: 'Proposed edit' },
+      { key: 'extraSortValue', label: 'Submitted at' },
+    ];
+    function platformColumnsFor(category) {
+      if (category === 'edits') return PLATFORM_EDIT_COLUMNS;
+      const cfg = PLATFORM_CATEGORIES[category];
+      const columns = [...PLATFORM_BASE_COLUMNS];
+      if (cfg.extraKey) columns.push({ key: 'extraSortValue', label: cfg.extraLabel });
+      return columns;
+    }
 
     let platformListRows = [];
     let platformSort = { key: 'name', dir: 'asc' };
@@ -855,14 +932,41 @@
           }));
       }
 
+      if (category === 'edits') {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('id, display_name, email, prefixes, club, pending_display_name, pending_prefixes, pending_club, pending_submitted_at, district:districts(id, name, zone:zones(id, number, name))')
+          .not('district_id', 'is', null)
+          .not('pending_submitted_at', 'is', null);
+        if (error) throw error;
+        return (data || []).map((u) => {
+          const currentLine = [(u.prefixes || []).join(' '), u.display_name].filter(Boolean).join(' ') + (u.club ? ` · ${u.club}` : '');
+          const proposedLine = [(u.pending_prefixes || []).join(' '), u.pending_display_name].filter(Boolean).join(' ') + (u.pending_club ? ` · ${u.pending_club}` : '');
+          return {
+            id: u.id,
+            name: u.display_name || u.email,
+            email: u.email, // not shown as a column here, kept for the filter box
+            districtId: u.district?.id ?? null,
+            districtName: u.district?.name || '—',
+            zoneId: u.district?.zone?.id ?? null,
+            zoneNumber: u.district?.zone?.number ?? null,
+            zoneName: u.district?.zone?.name ?? null,
+            zoneSortLabel: zoneCellLabel(u.district?.zone?.number ?? null, u.district?.zone?.name ?? null),
+            currentLine,
+            proposedLine,
+            extra: u.pending_submitted_at,
+            extraSortValue: u.pending_submitted_at,
+          };
+        });
+      }
+
       let query = supabase
         .from('profiles')
-        .select('id, display_name, email, status, violation_count, created_at, pending_submitted_at, district:districts(id, name, zone:zones(id, number, name))')
+        .select('id, display_name, email, status, violation_count, created_at, district:districts(id, name, zone:zones(id, number, name))')
         .not('district_id', 'is', null);
       if (category === 'active') query = query.eq('status', 'active');
       else if (category === 'pending') query = query.eq('status', 'pending');
       else if (category === 'suspended') query = query.eq('status', 'suspended');
-      else if (category === 'edits') query = query.not('pending_submitted_at', 'is', null);
 
       const { data, error } = await query;
       if (error) throw error;
@@ -878,8 +982,8 @@
         zoneSortLabel: zoneCellLabel(p.district?.zone?.number ?? null, p.district?.zone?.name ?? null),
         status: p.status,
         violations: p.violation_count || 0,
-        extra: category === 'pending' ? p.created_at : category === 'edits' ? p.pending_submitted_at : null,
-        extraSortValue: category === 'pending' ? p.created_at : category === 'edits' ? p.pending_submitted_at : null,
+        extra: category === 'pending' ? p.created_at : null,
+        extraSortValue: category === 'pending' ? p.created_at : null,
       }));
     }
 
@@ -895,7 +999,7 @@
 
     async function loadPlatformList() {
       const body = document.getElementById('platform-list-body');
-      const colCount = PLATFORM_BASE_COLUMNS.length + (PLATFORM_CATEGORIES[currentPlatformCategory].extraKey ? 1 : 0) + 1;
+      const colCount = platformColumnsFor(currentPlatformCategory).length + 1;
       body.innerHTML = `<tr><td colspan="${colCount}" class="px-4 py-3 text-muted">Loading…</td></tr>`;
       try {
         platformListRows = await fetchPlatformRows(currentPlatformCategory);
@@ -908,9 +1012,7 @@
     }
 
     function renderPlatformHeader() {
-      const cfg = PLATFORM_CATEGORIES[currentPlatformCategory];
-      const columns = [...PLATFORM_BASE_COLUMNS];
-      if (cfg.extraKey) columns.push({ key: 'extraSortValue', label: cfg.extraLabel });
+      const columns = platformColumnsFor(currentPlatformCategory);
       const header = document.getElementById('platform-list-header');
       header.innerHTML = columns.map((c) => {
         const arrow = platformSort.key === c.key ? (platformSort.dir === 'asc' ? ' ▲' : ' ▼') : '';
@@ -943,7 +1045,7 @@
       rows = rows.slice().sort((a, b) => comparePlatformRows(a, b, platformSort.key, platformSort.dir));
 
       const body = document.getElementById('platform-list-body');
-      const colCount = PLATFORM_BASE_COLUMNS.length + (cfg.extraKey ? 1 : 0) + 1;
+      const colCount = platformColumnsFor(currentPlatformCategory).length + 1;
       if (rows.length === 0) {
         body.innerHTML = `<tr><td colspan="${colCount}" class="px-4 py-3 text-muted">Nothing here.</td></tr>`;
         return;
@@ -952,6 +1054,20 @@
       body.innerHTML = rows.map((r) => {
         const districtCell = `<button data-district="${r.districtId}" class="platform-link platform-district-link">${escapeHtml(r.districtName)}</button>`;
         const zoneCell = `<button data-zone="${r.zoneId || ''}" class="platform-link platform-zone-link">${escapeHtml(zoneCellLabel(r.zoneNumber, r.zoneName))}</button>`;
+
+        if (currentPlatformCategory === 'edits') {
+          return `
+            <tr>
+              <td class="font-semibold text-ink">${escapeHtml(r.name)}</td>
+              <td>${districtCell}</td>
+              <td>${zoneCell}</td>
+              <td class="text-muted">${escapeHtml(r.currentLine)}</td>
+              <td class="font-semibold text-ink">${escapeHtml(r.proposedLine)}</td>
+              <td class="text-xs text-muted whitespace-nowrap">${r.extra ? formatTimestamp(r.extra) : '—'}</td>
+              <td>${platformActionsHtml(r)}</td>
+            </tr>`;
+        }
+
         let extraCell = '';
         if (cfg.extraKey === 'title') extraCell = `<td class="max-w-xs truncate" title="${escapeHtml(r.extra || '')}">${escapeHtml(r.extra || '')}</td>`;
         else if (cfg.extraKey) extraCell = `<td class="text-xs text-muted whitespace-nowrap">${r.extra ? formatTimestamp(r.extra) : '—'}</td>`;

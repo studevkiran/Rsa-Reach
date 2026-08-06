@@ -19,7 +19,18 @@
 html, body {
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
+  /* `clip`, not `hidden`. Both visually clip horizontal overflow the same
+   * way, but `hidden` forces the paired overflow-y axis into the "auto"
+   * scroll-container bucket too (CSS Overflow spec's visible->auto
+   * pairing rule) — and once html/body are box-model scroll containers
+   * on both axes, `overscroll-behavior-y: none` below stops wheel/trackpad
+   * scroll from reaching them at all (confirmed by disabling either
+   * property in isolation on the admin consoles: the page scrolled fine
+   * with only one of the two present, and was fully wheel-dead with both
+   * together — Chromium bug, not a spec-mandated trap). `clip` doesn't
+   * establish that scroll container, so the pairing rule never fires.
+   */
+  overflow-x: clip;
   /* Kills iOS Safari's elastic rubber-band bounce at the top/bottom of
    * the page (and Chrome's overscroll-triggered pull-to-refresh chaining)
    * without trapping scroll. A hard `overflow: hidden` + `position: fixed`

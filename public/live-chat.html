@@ -66,6 +66,12 @@
     </div>
 
     <div id="chat-body" class="hidden flex-1 flex flex-col min-h-0">
+      <!-- RSAMDIO / District Admin land here with read access but no
+           composer — this banner is the only thing telling them (and
+           anyone glancing at their screen) that they're not a participant. -->
+      <p id="observer-banner" class="hidden text-center text-[11px] font-semibold text-primary bg-pink-50 border-b border-hairline px-4 py-1.5 shrink-0">
+        Viewing as an observer — you can read this conversation but not post.
+      </p>
       <p id="retention-note" class="hidden text-center text-[11px] text-muted bg-white border-b border-hairline px-4 py-1.5 shrink-0">
         Hidden after 48h — retained for moderation review.
       </p>
@@ -103,6 +109,8 @@
     const explicitTopicId = new URLSearchParams(window.location.search).get('topic');
     let myUid = null;
     let iAmRsamdio = false;
+    let iAmDistrictAdmin = false;
+    let isObserver = false; // rsamdio or district_admin: read-only, no composer
     let countdownTimer = null;
     let currentTopic = null; // {id, title, status, expires_at, requested_by}
     let wasLive = null; // null = unknown yet, true/false = last applied state
@@ -125,6 +133,8 @@
     requireActiveUser().then((profile) => {
       myUid = profile.id;
       iAmRsamdio = profile.role === 'rsamdio';
+      iAmDistrictAdmin = profile.role === 'district_admin';
+      isObserver = iAmRsamdio || iAmDistrictAdmin;
       document.getElementById('nav-photo').src = googleProfileFromSession(profile.session).photoURL;
       wireAccountMenu();
       wireConsoleLink(profile.role);
@@ -223,7 +233,8 @@
         : (isLive ? formatCountdown(new Date(currentTopic.expires_at).getTime() - Date.now()) + ' left' : 'Expired');
 
       document.getElementById('retention-note').classList.toggle('hidden', !isLive);
-      document.getElementById('composer-form').classList.toggle('hidden', !isLive);
+      document.getElementById('composer-form').classList.toggle('hidden', !isLive || isObserver);
+      document.getElementById('observer-banner').classList.toggle('hidden', !isObserver);
 
       if (isLive === wasLive) return; // avoid resubscribing every tick once settled
       wasLive = isLive;
@@ -233,8 +244,9 @@
         document.getElementById('message-list').classList.remove('hidden');
         loadInitialMessages();
         if (!messagesChannel) subscribeToMessages(currentTopic.id);
-      } else if (iAmRsamdio) {
-        // RSAMDIO keeps reading via the same RLS-permitted query — no
+      } else if (isObserver) {
+        // RSAMDIO (any topic) and a District Admin (topics from their own
+        // district) keep reading via the same RLS-permitted query — no
         // separate audited path exists yet for this (SPEC.md requires
         // logging every RSAMDIO read of expired content; not yet
         // implemented anywhere in this schema — flagged, not invented here).
